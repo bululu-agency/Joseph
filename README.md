@@ -32,28 +32,45 @@ Requirements: PHP 8.1+ with `pdo_mysql`, `mbstring`, `json`, `openssl`,
 
 ## Developing locally
 
-This repo has no native-PHP or native-Node requirement for you either —
-everything below can run through Docker if you don't have PHP/Node
-installed, by swapping `php`/`npm` for `docker run php:8.3-cli php` /
-`docker run node:22 npm` etc.
+Joseph itself never needs Docker — production is plain PHP on shared
+hosting (see [§15](docs/TECHNICAL_PLAN.md#15-shared-hosting-constraints)
+of the technical plan). But `docker-compose.yml` gives contributors a
+one-command way to get PHP 8.1, MySQL, and a test mailbox running
+without installing any of it natively.
 
 ```bash
-# Frontend toolchain
-npm install
-npm run dev          # Vite dev server with hot reload, http://localhost:5173
-
-# Backend (separate terminal)
-php -S localhost:8000 -t public
-
-# Database migrations
-php cli/migrate.php status
-php cli/migrate.php up
+docker compose up -d                        # app (http://localhost:8000), db, mail (http://localhost:8025)
+docker compose run --rm node npm install
+docker compose run --rm node npm run build  # production frontend build
+docker compose exec app php cli/migrate.php up
+open http://localhost:8000/install.php
 ```
 
-With `app.debug` set to `true` in `config/config.php` and the Vite dev
-server running, pages load their islands from the dev server with hot
-module reload. Without it, PHP serves whatever `npm run build` last
-produced in `public/assets/build/`.
+In the installer's database step, use host `db`, port `3306`, database
+`joseph`, user `joseph`, password `joseph` — set in `docker-compose.yml`.
+In **Settings → Email**, point SMTP at host `mail`, port `1025`,
+encryption `none`, and read what it sent at http://localhost:8025.
+
+For frontend hot reload, set `app.debug` to `true` in
+`config/config.php`, then:
+
+```bash
+docker compose --profile dev up vite        # Vite dev server on :5173
+```
+
+Pages then load their islands from the dev server with hot module
+reload instead of the last production build.
+
+### Without Docker
+
+Everything above works the same with PHP 8.1+ and Node 22+ installed
+natively:
+
+```bash
+npm install && npm run dev      # Vite dev server, http://localhost:5173
+php -S localhost:8000 -t public # separate terminal
+php cli/migrate.php up
+```
 
 ### Building the production frontend
 

@@ -1,0 +1,84 @@
+# Local development only. Joseph itself never requires Docker — it is
+# built for plain shared hosting (see docs/TECHNICAL_PLAN.md §15) — this
+# just gives contributors a one-command way to get PHP + MySQL + a test
+# mailbox running without installing any of it natively.
+#
+#   docker compose up -d              # app (http://localhost:8000), db, mail (http://localhost:8025)
+#   docker compose run --rm node npm install
+#   docker compose run --rm node npm run build     # or: docker compose --profile dev up vite
+#   docker compose exec app php cli/migrate.php up
+#   open http://localhost:8000/install.php
+#
+# In the installer's database step, use host "db", port 3306,
+# database "joseph", user "joseph", password "joseph" (set below).
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    working_dir: /var/www/html
+    command: php -S 0.0.0.0:8000 -t public
+    volumes:
+      - .:/var/www/html
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+    networks:
+      - joseph
+
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: joseph
+      MYSQL_USER: joseph
+      MYSQL_PASSWORD: joseph
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - joseph
+
+  # Catches every email the app sends. Web UI at http://localhost:8025.
+  # In Settings → Email, use host "mail", port 1025, encryption "none".
+  mail:
+    image: axllent/mailpit
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+    networks:
+      - joseph
+
+  # One-off frontend commands: `docker compose run --rm node npm install`,
+  # `docker compose run --rm node npm run build`.
+  node:
+    image: node:22
+    working_dir: /app
+    volumes:
+      - .:/app
+    networks:
+      - joseph
+    profiles: ["tools"]
+
+  # Vite dev server with hot reload: `docker compose --profile dev up vite`.
+  # Requires app.debug = true in config/config.php.
+  vite:
+    image: node:22
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    ports:
+      - "5173:5173"
+    networks:
+      - joseph
+    profiles: ["dev"]
+
+networks:
+  joseph:
+
+volumes:
+  db_data:

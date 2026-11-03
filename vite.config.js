@@ -3,9 +3,14 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { writeFileSync, rmSync } from 'node:fs';
 
 // Joseph's Vite config. See docs/TECHNICAL_PLAN.md §13.6.
-export default defineConfig(() => ({
+//
+// `base` only applies to the production build: it's the prefix PHP's
+// Vite::tags() uses to link compiled assets (public/assets/build/...).
+// The dev server must NOT use it — it would prefix the dev server's own
+// routes (/@vite/client, HMR websocket, etc.), breaking hot reload.
+export default defineConfig(({ command }) => ({
   root: 'frontend',
-  base: '/assets/build/',
+  base: command === 'build' ? '/assets/build/' : '/',
   plugins: [
     svelte(),
     {
