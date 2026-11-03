@@ -1,0 +1,5 @@
+/* Island-scoped global resets. Design tokens matching the server-rendered
+   pages are duplicated here minimally since islands are mounted inside
+   server HTML that already loads public/assets/static/app.css — this file
+   only needs overrides Vite-bundled code requires. */
+.joseph-island { font-family: inherit; color: inherit; }

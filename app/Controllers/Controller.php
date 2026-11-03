@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Joseph\Controllers;
+
+use Joseph\App;
+use Joseph\Core\Request;
+use Joseph\Core\Response;
+use Joseph\Core\Session;
+
+/**
+ * Base controller: every controller gets the App service locator and the
+ * current Request, plus small render()/json()/redirect() helpers.
+ */
+abstract class Controller
+{
+    public function __construct(protected App $app, protected Request $request)
+    {
+    }
+
+    protected function render(string $view, array $data = [], ?string $layout = 'layouts/app'): Response
+    {
+        $data['auth'] = $this->app->auth->user();
+        $data['csrf'] = \Joseph\Core\Csrf::token();
+        $data['flash_success'] = Session::flash('success');
+        $data['flash_error'] = Session::flash('error');
+        $data['vite'] = $this->app->vite;
+
+        $html = $this->app->view->render($view, $data, $layout);
+        return Response::html($html);
+    }
+
+    protected function json(array $data, int $status = 200): Response
+    {
+        return Response::json(['ok' => true, 'data' => $data], $status);
+    }
+
+    protected function jsonError(string $message, int $status = 422, array $fields = []): Response
+    {
+        $body = ['ok' => false, 'error' => $message];
+        if ($fields !== []) {
+            $body['fields'] = $fields;
+        }
+        return Response::json($body, $status);
+    }
+
+    protected function redirectTo(string $path): Response
+    {
+        return Response::redirect(url($path));
+    }
+
+    protected function back(): Response
+    {
+        $referer = $this->request->header('Referer');
+        return Response::redirect($referer ?: url('/'));
+    }
+
+    protected function userId(): int
+    {
+        $id = $this->app->auth->id();
+        if ($id === null) {
+            throw new \RuntimeException('userId() called without an authenticated user');
+        }
+        return $id;
+    }
+
+    protected function wantsIsland(): bool
+    {
+        return $this->request->isApi();
+    }
+}

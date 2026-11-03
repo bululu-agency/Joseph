@@ -1,0 +1,15 @@
+/node_modules/
+/public/assets/build/
+/config/config.php
+/storage/logs/*
+!/storage/logs/.gitkeep
+/storage/cache/*
+!/storage/cache/.gitkeep
+/storage/sessions/*
+!/storage/sessions/.gitkeep
+/storage/.installed
+/storage/vite.hot
+/dist/
+.DS_Store
+*.log
+.dev/

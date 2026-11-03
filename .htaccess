@@ -1,0 +1,33 @@
+# Root fallback .htaccess — used only when the hosting account cannot set
+# public/ as the document root. It denies direct access to everything
+# except the public/ directory and routes requests through the root
+# index.php shim, which forwards to public/index.php.
+
+# Deny access to application internals if they are reachable at all.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Let real files under public/ be served directly.
+    RewriteCond %{REQUEST_URI} ^/public/
+    RewriteRule ^ - [L]
+
+    # Everything else goes through the shim, which requires public/index.php.
+    RewriteCond %{REQUEST_URI} !^/index\.php
+    RewriteRule ^(.*)$ index.php [QSA,L]
+</IfModule>
+
+# Deny direct access to source and data directories if the host serves
+# this file from the project root instead of public/.
+<IfModule mod_authz_core.c>
+    <DirectoryMatch "^/.*/(app|database|storage|config|frontend)/">
+        Require all denied
+    </DirectoryMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+    <IfModule mod_authz_host.c>
+        <DirectoryMatch "^/.*/(app|database|storage|config|frontend)/">
+            Order deny,allow
+            Deny from all
+        </DirectoryMatch>
+    </IfModule>
+</IfModule>

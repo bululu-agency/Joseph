@@ -1,0 +1,17 @@
+.git/
+.github/
+frontend/
+node_modules/
+dist/
+docs/
+config/config.php
+storage/logs/*
+storage/cache/*
+storage/sessions/*
+storage/vite.hot
+package.json
+package-lock.json
+vite.config.js
+.releaseignore
+.gitignore
+.dev/

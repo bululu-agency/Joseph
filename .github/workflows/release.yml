@@ -1,0 +1,57 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          extensions: pdo_mysql, mbstring, json, openssl, ctype, filter
+
+      - name: Lint PHP
+        run: find app database public cli -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Install and build frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Stamp version
+        run: echo "${GITHUB_REF_NAME#v}" > VERSION
+
+      - name: Stage release tree
+        run: |
+          mkdir -p dist/joseph
+          rsync -a --exclude-from=.releaseignore ./ dist/joseph/
+          mkdir -p dist/joseph/storage/logs dist/joseph/storage/cache dist/joseph/storage/sessions
+          touch dist/joseph/storage/logs/.gitkeep dist/joseph/storage/cache/.gitkeep dist/joseph/storage/sessions/.gitkeep
+
+      - name: Package zip
+        run: |
+          cd dist
+          zip -r "joseph-${GITHUB_REF_NAME}.zip" joseph
+          sha256sum "joseph-${GITHUB_REF_NAME}.zip" > "joseph-${GITHUB_REF_NAME}.zip.sha256"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/joseph-${{ github.ref_name }}.zip
+            dist/joseph-${{ github.ref_name }}.zip.sha256
