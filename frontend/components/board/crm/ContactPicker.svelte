@@ -1,4 +1,5 @@
 <script>
+  import Icon from '../../ui/Icon.svelte';
   import { api } from '../../../lib/api.js';
 
   let { projectId, contact = null, onSelect } = $props();
@@ -16,6 +17,7 @@
   }
 
   async function createContact() {
+    if (!newName.trim()) return;
     const data = await api.post(`/api/projects/${projectId}/contacts`, { name: newName, company: newCompany });
     onSelect(data.contact);
     showNewForm = false;
@@ -25,26 +27,51 @@
 </script>
 
 <div class="contact-picker">
+  <p class="eyebrow">Contact</p>
   {#if contact}
     <div class="contact-picker__current">
-      <strong>{contact.name}</strong>{#if contact.company} · {contact.company}{/if}
-      <button type="button" onclick={() => onSelect(null)}>Change</button>
+      <span class="avatar avatar--md">{contact.name.split(/\s+/).map((w) => w[0]).join('').slice(0,2).toUpperCase()}</span>
+      <span style="flex:1;min-width:0">
+        <strong>{contact.name}</strong>{#if contact.company}<span class="muted"> · {contact.company}</span>{/if}
+      </span>
+      <button type="button" class="btn btn--ghost btn--sm" onclick={() => onSelect(null)}>Change</button>
     </div>
   {:else}
-    <input type="text" placeholder="Search contacts…" bind:value={query} oninput={search} />
-    {#each results as c}
-      <button type="button" class="contact-picker__result" onclick={() => onSelect(c)}>{c.name} {#if c.company}· {c.company}{/if}</button>
-    {/each}
+    <div style="position:relative">
+      <Icon name="search" size={14} class="contact-picker__icon" />
+      <input type="text" placeholder="Search contacts…" bind:value={query} oninput={search} class="input" style="height:38px;padding-left:32px" />
+    </div>
+    {#if results.length}
+      <div class="contact-picker__results">
+        {#each results as c}
+          <button type="button" class="contact-picker__result" onclick={() => onSelect(c)}>{c.name} {#if c.company}<span class="muted">· {c.company}</span>{/if}</button>
+        {/each}
+      </div>
+    {/if}
     {#if !showNewForm}
-      <button type="button" onclick={() => (showNewForm = true)}>+ New contact</button>
+      <button type="button" class="btn btn--ghost btn--sm" style="align-self:flex-start" onclick={() => (showNewForm = true)}>
+        <Icon name="plus" size={14} strokeWidth={2} /> New contact
+      </button>
     {:else}
-      <input type="text" placeholder="Name" bind:value={newName} />
-      <input type="text" placeholder="Company" bind:value={newCompany} />
-      <button type="button" onclick={createContact}>Create</button>
+      <div class="contact-picker__new">
+        <input type="text" placeholder="Name" bind:value={newName} class="input" style="height:38px" />
+        <input type="text" placeholder="Company (optional)" bind:value={newCompany} class="input" style="height:38px" />
+        <button type="button" class="btn btn--primary btn--sm" onclick={createContact}>Create</button>
+      </div>
     {/if}
   {/if}
 </div>
 
 <style>
-  .contact-picker__result { display: block; width: 100%; text-align: left; margin-top: 4px; }
+  .contact-picker { display: flex; flex-direction: column; gap: 10px; }
+  .contact-picker__current { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--surface-chip); border-radius: var(--radius-lg); }
+  .muted { color: var(--text-muted); }
+  :global(.contact-picker__icon) { position: absolute; left: 10px; top: 12px; color: var(--text-muted); pointer-events: none; }
+  .contact-picker__results { display: flex; flex-direction: column; gap: 2px; }
+  .contact-picker__result {
+    display: block; width: 100%; text-align: left; padding: 8px 10px; border: 0; border-radius: var(--radius-md);
+    background: transparent; cursor: pointer; font-size: 14px;
+  }
+  .contact-picker__result:hover { background: var(--surface-chip); }
+  .contact-picker__new { display: flex; flex-direction: column; gap: 8px; max-width: 320px; }
 </style>

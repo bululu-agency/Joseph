@@ -27,6 +27,12 @@ abstract class Controller
         $data['flash_error'] = Session::flash('error');
         $data['vite'] = $this->app->vite;
 
+        if ($layout === 'layouts/app' && $data['auth'] !== null) {
+            $data['sidebarProjects'] ??= $this->app->projects->listForUser($data['auth']);
+            $data['unreadCount'] ??= $this->app->notifications->unreadCount((int) $data['auth']['id']);
+            $data['activeNav'] ??= 'home';
+        }
+
         $html = $this->app->view->render($view, $data, $layout);
         return Response::html($html);
     }

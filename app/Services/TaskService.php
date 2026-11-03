@@ -319,6 +319,35 @@ final class TaskService
         return $rows;
     }
 
+    /**
+     * Open (not-done-column) tasks across a set of projects, enriched
+     * with project/column display fields — used by the Home dashboard's
+     * "Open tasks" list so it needs no further round trips.
+     */
+    public function openForUser(array $projectIds, int $limit = 8): array
+    {
+        if ($projectIds === []) {
+            return [];
+        }
+        $placeholders = implode(',', array_fill(0, count($projectIds), '?'));
+        $params = array_values($projectIds);
+        $params[] = $limit;
+
+        return $this->db->fetchAll(
+            'SELECT t.id, t.title, t.priority, t.assignee_id, t.due_date, '
+            . 'p.id AS project_id, p.name AS project_name, p.color AS project_color, '
+            . 'c.id AS column_id, c.name AS column_name, '
+            . 'u.name AS assignee_name '
+            . 'FROM ' . $this->db->table('tasks') . ' t '
+            . 'JOIN ' . $this->db->table('columns') . ' c ON c.id = t.column_id '
+            . 'JOIN ' . $this->db->table('projects') . ' p ON p.id = t.project_id '
+            . 'LEFT JOIN ' . $this->db->table('users') . ' u ON u.id = t.assignee_id '
+            . 'WHERE c.is_done = 0 AND t.project_id IN (' . $placeholders . ') '
+            . 'ORDER BY t.due_date IS NULL, t.due_date ASC, t.position ASC LIMIT ?',
+            $params
+        );
+    }
+
     public function search(array $filters): array
     {
         $where = ['1=1'];

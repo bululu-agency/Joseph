@@ -1,12 +1,16 @@
-<div class="card">
-    <h1>Forgot password</h1>
+<div class="guest-brand">
+    <span class="sidebar__mark" style="width:36px;height:36px;font-size:18px">J</span>
+    <span style="font-weight:600;font-size:20px;letter-spacing:-0.01em">Joseph</span>
+</div>
+<div class="card-surface" style="padding:28px">
+    <h1 style="margin:0 0 20px;font-size:22px;font-weight:600;letter-spacing:-0.02em">Forgot password</h1>
     <form method="post" action="<?= e(url('/forgot-password')) ?>">
         <?= csrf_field() ?>
         <div class="field">
-            <label for="email">Email</label>
-            <input type="email" id="email" name="email" required autofocus>
+            <label for="email" class="field-label">Email</label>
+            <input type="email" id="email" name="email" required autofocus class="input">
         </div>
-        <button type="submit" class="primary" style="width:100%">Send reset link</button>
+        <button type="submit" class="btn btn--primary" style="width:100%">Send reset link</button>
     </form>
-    <p class="muted" style="margin-top:12px"><a href="<?= e(url('/login')) ?>">Back to login</a></p>
+    <p style="margin-top:16px;font-size:13px;color:var(--text-muted)"><a href="<?= e(url('/login')) ?>">Back to login</a></p>
 </div>

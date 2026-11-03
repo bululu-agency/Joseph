@@ -12,24 +12,31 @@
 </script>
 
 <div class="deal-fields">
-  <div class="field">
-    <label for="deal-value">Deal value ({currency})</label>
-    <input id="deal-value" type="number" step="0.01" bind:value={dealValue} onblur={() => save('deal_value', dealValue)} />
+  <p class="eyebrow">Deal</p>
+  <div class="deal-fields__row">
+    <div class="field">
+      <label for="deal-value" class="field-label">Deal value ({currency})</label>
+      <input id="deal-value" type="number" step="0.01" class="input" disabled={!canEdit} bind:value={dealValue} onblur={() => save('deal_value', dealValue)} />
+    </div>
+    <div class="field">
+      <label for="opp-cost" class="field-label">Opportunity cost</label>
+      <input id="opp-cost" type="number" step="0.01" class="input" disabled={!canEdit} bind:value={opportunityCost} onblur={() => save('opportunity_cost', opportunityCost)} />
+    </div>
   </div>
   <div class="field">
-    <label for="opp-cost">Opportunity cost</label>
-    <input id="opp-cost" type="number" step="0.01" bind:value={opportunityCost} onblur={() => save('opportunity_cost', opportunityCost)} />
+    <label for="probability" class="field-label">Win probability: {probability}%</label>
+    <input id="probability" type="range" min="0" max="100" class="deal-fields__range" bind:value={probability} onchange={() => save('probability', Number(probability))} disabled={!canEdit} />
   </div>
   <div class="field">
-    <label for="probability">Win probability: {probability}%</label>
-    <input id="probability" type="range" min="0" max="100" bind:value={probability} onchange={() => save('probability', Number(probability))} disabled={!canEdit} />
-  </div>
-  <div class="field">
-    <label for="expected-close">Expected close</label>
-    <input id="expected-close" type="date" bind:value={expectedClose} onblur={() => save('expected_close', expectedClose)} />
+    <label for="expected-close" class="field-label">Expected close</label>
+    <input id="expected-close" type="date" class="input" disabled={!canEdit} bind:value={expectedClose} onblur={() => save('expected_close', expectedClose)} />
   </div>
 </div>
 
 <style>
-  .field { margin-bottom: 12px; }
+  .deal-fields { display: flex; flex-direction: column; gap: 14px; }
+  .deal-fields__row { display: flex; gap: 12px; }
+  .deal-fields__row .field { flex: 1; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .deal-fields__range { width: 100%; accent-color: var(--accent); }
 </style>

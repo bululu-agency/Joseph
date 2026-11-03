@@ -25,31 +25,33 @@
 
 <Modal title={column ? 'Edit column' : 'New column'} {onClose}>
   <div class="field">
-    <label for="col-name">Name</label>
-    <input id="col-name" type="text" bind:value={name} />
+    <label for="col-name" class="field-label">Name</label>
+    <input id="col-name" type="text" class="input" bind:value={name} />
   </div>
   <div class="field">
-    <label for="col-color">Color</label>
+    <span class="field-label">Color</span>
     <ColorPicker value={color} onChange={(c) => (color = c)} />
   </div>
-  <div class="field">
-    <label for="col-wip">WIP limit (blank = none)</label>
-    <input id="col-wip" type="number" min="1" bind:value={wipLimit} />
+  <div class="field-row">
+    <div class="field">
+      <label for="col-wip" class="field-label">WIP limit</label>
+      <input id="col-wip" type="number" min="1" placeholder="None" class="input" bind:value={wipLimit} />
+    </div>
+    <div class="field">
+      <label for="col-wip-mode" class="field-label">WIP mode</label>
+      <select id="col-wip-mode" class="input" bind:value={wipMode}>
+        <option value="soft">Soft (warn only)</option>
+        <option value="hard">Hard (block moves)</option>
+      </select>
+    </div>
   </div>
-  <div class="field">
-    <label for="col-wip-mode">WIP mode</label>
-    <select id="col-wip-mode" bind:value={wipMode}>
-      <option value="soft">Soft (warn only)</option>
-      <option value="hard">Hard (block moves)</option>
-    </select>
-  </div>
-  <div class="field">
-    <label><input type="checkbox" bind:checked={isDone} style="width:auto;display:inline" /> Marks tasks as done</label>
-  </div>
+  <label class="checkbox-row">
+    <input type="checkbox" bind:checked={isDone} /> Marks tasks as done
+  </label>
   {#if isCrm}
     <div class="field">
-      <label for="col-crm-stage">CRM stage</label>
-      <select id="col-crm-stage" bind:value={crmStage}>
+      <label for="col-crm-stage" class="field-label">CRM stage</label>
+      <select id="col-crm-stage" class="input" bind:value={crmStage}>
         <option value="open">Open</option>
         <option value="won">Won</option>
         <option value="lost">Lost</option>
@@ -58,13 +60,19 @@
   {/if}
   <div class="modal-actions">
     {#if column}
-      <button type="button" class="danger" onclick={() => onDelete(column)}>Delete</button>
+      <button type="button" class="btn btn--default" style="color:var(--danger);border-color:var(--danger-bg)" onclick={() => onDelete(column)}>Delete</button>
     {/if}
-    <button type="button" class="primary" onclick={submit}>Save</button>
+    <span style="flex:1"></span>
+    <button type="button" class="btn btn--ghost" onclick={onClose}>Cancel</button>
+    <button type="button" class="btn btn--primary" onclick={submit}>Save</button>
   </div>
 </Modal>
 
 <style>
-  .field { margin-bottom: 14px; }
-  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+  .field-row { display: flex; gap: 12px; }
+  .field-row .field { flex: 1; }
+  .checkbox-row { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 14px; }
+  .checkbox-row input { width: auto; }
+  .modal-actions { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 </style>

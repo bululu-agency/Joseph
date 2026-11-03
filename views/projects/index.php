@@ -1,17 +1,11 @@
-<h1>Projects</h1>
-<p><a class="btn primary" href="<?= e(url('/projects/create')) ?>">New project</a></p>
-<div class="project-list">
-    <?php foreach ($projects as $p): ?>
-        <div class="card project-item">
-            <div>
-                <span class="color-dot" style="background:<?= e($p['color']) ?>"></span>
-                <a href="<?= e(url('/projects/' . $p['id'])) ?>"><strong><?= e($p['name']) ?></strong></a>
-                <span class="muted"> · <?= e($p['type'] === 'crm' ? 'CRM' : 'Task') ?><?= $p['is_archived'] ? ' · archived' : '' ?></span>
-            </div>
-            <div>
-                <a href="<?= e(url('/projects/' . $p['id'] . '/members')) ?>">Members</a> ·
-                <a href="<?= e(url('/projects/' . $p['id'] . '/edit')) ?>">Edit</a>
-            </div>
-        </div>
-    <?php endforeach; ?>
-</div>
+<header class="mobile-header">
+    <h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-0.03em">Projects</h1>
+    <?php if ($canCreate): ?>
+        <a href="<?= e(url('/projects/create')) ?>" aria-label="New project" class="iconbtn" style="width:44px;height:44px;background:var(--text);color:#fff;border-radius:12px"><?= icon('plus', 20, 2) ?></a>
+    <?php endif; ?>
+</header>
+
+<div id="projects-root" data-island="ProjectsList" data-props="<?= e(json_encode([
+    'rows' => $rows,
+    'canCreate' => $canCreate,
+], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)) ?>"></div>

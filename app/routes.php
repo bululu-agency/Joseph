@@ -40,6 +40,7 @@ $router->post('/logout', [AuthController::class, 'logout']);
 
 // ---- Authenticated pages ----
 $router->get('/', [DashboardController::class, 'index']);
+$router->get('/more', [DashboardController::class, 'more']);
 $router->get('/profile', [ProfileController::class, 'edit']);
 $router->post('/profile', [ProfileController::class, 'update']);
 $router->get('/profile/agents', [McpTokenController::class, 'mine']);

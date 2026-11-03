@@ -1,14 +1,17 @@
 <script>
   import Card from './Card.svelte';
+  import Icon from '../ui/Icon.svelte';
   import { draggable, dropzone } from '../../lib/dnd.js';
 
   let {
     column, tasks, members, labels, isCrm, currency, canEdit,
-    onOpenTask, onMoveTask, onEditColumn, onAddTask,
+    onOpenTask, onMoveTask, onEditColumn, onCreateTask,
   } = $props();
 
   let lastPointer = { x: 0, y: 0 };
   let bodyEl;
+  let adding = $state(false);
+  let draft = $state('');
 
   const wipLabel = $derived(column.wip_limit ? `${column.task_count}/${column.wip_limit}` : `${column.task_count}`);
   const blocked = $derived(column.wip_mode === 'hard' && column.wip_limit !== null && column.task_count >= column.wip_limit);
@@ -38,23 +41,43 @@
     onMoveTask(taskId, column.id, beforeId, afterId);
   }
 
-  function handleColumnDrop() {
-    // Column-level reorder is handled by the parent Board (it owns the
-    // full column order); this dropzone only concerns card drops.
+  function openAdd() {
+    adding = true;
+    draft = '';
+  }
+  function cancelAdd() {
+    adding = false;
+    draft = '';
+  }
+  async function submitAdd(e) {
+    e?.preventDefault?.();
+    const title = draft.trim();
+    if (!title) return;
+    await onCreateTask(column.id, title);
+    draft = '';
+    adding = false;
+  }
+  function onKeydown(e) {
+    if (e.key === 'Escape') cancelAdd();
   }
 </script>
 
-<div
+<section
+  aria-label={column.name}
   class="board-column"
-  style="--col-color:{column.color}"
   use:dropzone={{ type: 'card', onOver: handleOver, onDrop: handleDrop }}
 >
   <div class="board-column__header" use:draggable={{ type: 'column', id: column.id }}>
     <span class="board-column__dot" style="background:{column.color}"></span>
-    <span class="board-column__name">{column.name}</span>
+    <h2 class="board-column__name">{column.name}</h2>
     <span class="board-column__count board-column__count--{column.wip_state}">{wipLabel}</span>
     {#if canEdit}
-      <button type="button" class="board-column__edit" data-no-drag onclick={() => onEditColumn(column)}>⚙</button>
+      <button type="button" class="iconbtn" data-no-drag aria-label={`Add task to ${column.name}`} onclick={openAdd}>
+        <Icon name="plus" size={16} strokeWidth={2} />
+      </button>
+      <button type="button" class="iconbtn" data-no-drag aria-label={`${column.name} column settings`} onclick={() => onEditColumn(column)}>
+        <Icon name="more-horizontal" size={16} strokeWidth={2} />
+      </button>
     {/if}
   </div>
 
@@ -64,36 +87,77 @@
         <Card {task} {members} {labels} {isCrm} {currency} {canEdit} onOpen={onOpenTask} />
       </div>
     {/each}
-    {#if tasks.length === 0}
-      <p class="muted small board-column__empty">No tasks</p>
+    {#if tasks.length === 0 && !adding}
+      <div class="board-column__empty">No tasks yet</div>
     {/if}
   </div>
 
   {#if canEdit}
-    <button type="button" class="board-column__add" onclick={() => onAddTask(column.id)}>+ Add task</button>
+    {#if adding}
+      <form class="add-task-form" onsubmit={submitAdd}>
+        <label for={`new-task-${column.id}`} class="sr-only">Task title</label>
+        <input
+          id={`new-task-${column.id}`}
+          type="text"
+          placeholder="Task title"
+          bind:value={draft}
+          onkeydown={onKeydown}
+          class="add-task-form__input"
+          autofocus
+        />
+        <span class="add-task-form__actions">
+          <button type="button" class="btn btn--ghost btn--sm" onclick={cancelAdd}>Cancel</button>
+          <button type="submit" class="btn btn--primary btn--sm">Add task</button>
+        </span>
+      </form>
+    {:else}
+      <button type="button" class="board-column__add" onclick={openAdd}>
+        <Icon name="plus" size={16} strokeWidth={2} /> Add task
+      </button>
+    {/if}
   {/if}
-</div>
+</section>
 
 <style>
   .board-column {
-    min-width: 280px; width: 280px; flex-shrink: 0; background: var(--color-bg, #f8fafc);
-    border: 1px solid var(--color-border, #e2e8f0); border-top: 3px solid var(--col-color);
-    border-radius: 8px; display: flex; flex-direction: column; max-height: calc(100vh - 220px);
+    min-width: 280px; width: 280px; flex-shrink: 0; box-sizing: border-box; padding: 8px;
+    background: var(--surface-muted); border-radius: var(--radius-xl); display: flex; flex-direction: column;
+    gap: 8px; max-height: calc(100vh - 220px); min-height: 320px;
   }
-  .board-column__header {
-    display: flex; align-items: center; gap: 6px; padding: 10px 12px; cursor: grab;
-    border-bottom: 1px solid var(--color-border, #e2e8f0); font-weight: 600; font-size: 13px;
+  .board-column__header { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 4px 0 8px; cursor: grab; }
+  .board-column__dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .board-column__name { flex: 1; margin: 0; font-size: 14px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .board-column__count {
+    min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 6px; border-radius: 99px;
+    background: var(--surface); color: var(--text-strong); font-family: var(--font-mono); font-size: 11px;
+    display: inline-flex; align-items: center; justify-content: center;
   }
-  .board-column__dot { width: 8px; height: 8px; border-radius: 50%; }
-  .board-column__name { flex: 1; }
-  .board-column__count { font-size: 11px; padding: 2px 6px; border-radius: 10px; background: #e2e8f0; }
-  .board-column__count--warning { background: #fde68a; }
-  .board-column__count--exceeded { background: #fecaca; }
-  .board-column__edit { background: none; border: none; cursor: pointer; opacity: .6; }
-  .board-column__body { flex: 1; overflow-y: auto; padding: 10px; min-height: 60px; }
-  .board-column__empty { text-align: center; padding: 12px 0; }
-  .board-column__add { margin: 8px; padding: 6px; background: none; border: 1px dashed var(--color-border, #e2e8f0); border-radius: 6px; cursor: pointer; }
-  :global(.column--blocked) { background: rgba(239, 68, 68, 0.08); outline: 2px dashed #ef4444; }
+  .board-column__count--warning { background: #FDE9C8; color: #92400E; }
+  .board-column__count--exceeded { background: #FBD5D5; color: #9B1C1C; }
+
+  .board-column__body { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex: 1; min-height: 60px; }
+  .board-column__empty {
+    height: 88px; display: flex; align-items: center; justify-content: center;
+    border: 1.5px dashed var(--border-strong); border-radius: var(--radius-lg); color: var(--text-muted); font-size: 13px;
+  }
+  .board-column__add {
+    display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px; border: 0;
+    border-radius: var(--radius-md); background: transparent; color: var(--text-secondary); font-weight: 500;
+    cursor: pointer; text-align: left;
+  }
+  .board-column__add:hover { background: #EEEEEB; }
+
+  .add-task-form {
+    display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--surface);
+    border: 1.5px solid var(--accent); border-radius: var(--radius-lg);
+  }
+  .add-task-form__input {
+    height: 36px; box-sizing: border-box; padding: 0 4px; border: 0; outline: none;
+    background: transparent; color: var(--text); font-size: 14px;
+  }
+  .add-task-form__actions { display: flex; justify-content: flex-end; gap: 6px; }
+
+  :global(.column--blocked) { background: rgba(217, 48, 54, .08); outline: 2px dashed var(--danger); }
   :global(.column--dragging) { opacity: .4; }
   :global(.column-placeholder) { display: inline-block; width: 280px; }
 </style>

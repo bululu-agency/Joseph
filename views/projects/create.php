@@ -1,18 +1,11 @@
-<h1>New project</h1>
-<div class="card" style="max-width:480px">
-    <form method="post" action="<?= e(url('/projects')) ?>">
-        <?= csrf_field() ?>
-        <div class="field"><label for="name">Name</label><input type="text" id="name" name="name" required autofocus></div>
-        <div class="field">
-            <label for="type">Type</label>
-            <select id="type" name="type">
-                <option value="task">Task Management (Kanban)</option>
-                <option value="crm">CRM Pipeline</option>
-            </select>
-        </div>
-        <div class="field"><label for="description">Description</label><textarea id="description" name="description"></textarea></div>
-        <div class="field"><label for="color">Color</label><input type="text" id="color" name="color" value="#3B82F6"></div>
-        <div class="field"><label for="currency">Currency (CRM only)</label><input type="text" id="currency" name="currency" value="USD" maxlength="3"></div>
-        <button type="submit" class="primary">Create project</button>
-    </form>
-</div>
+<header class="mobile-header">
+    <a href="<?= e(url('/projects')) ?>" style="display:flex;align-items:center;height:44px;padding:0 12px;color:var(--text);text-decoration:none;font-weight:500">Cancel</a>
+    <h1 style="margin:0;text-align:center;font-size:17px;font-weight:600">New project</h1>
+    <span></span>
+</header>
+
+<div id="newproject-root" data-island="NewProject" data-props="<?= e(json_encode([
+    'action' => url('/projects'),
+    'csrf' => $csrf,
+    'old' => $old ?? [],
+], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)) ?>"></div>

@@ -26,18 +26,22 @@
 
 <style>
   .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
+    position: fixed; inset: 0; background: rgba(23, 23, 26, .32);
     display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 16px;
   }
   .modal {
-    background: var(--color-surface, #fff); border-radius: 10px; width: 100%;
-    max-width: 640px; max-height: 85vh; overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,.2);
+    background: var(--surface, #fff); border-radius: var(--radius-2xl, 16px); width: 100%;
+    max-width: 560px; max-height: 85vh; overflow-y: auto; box-shadow: var(--shadow-panel, 0 10px 40px rgba(0,0,0,.2));
   }
   .modal__header {
     display: flex; justify-content: space-between; align-items: center;
-    padding: 16px 20px; border-bottom: 1px solid var(--color-border, #e2e8f0);
+    padding: 16px 20px; border-bottom: 1px solid var(--border-subtle, #eee);
   }
-  .modal__header h2 { margin: 0; font-size: 16px; }
-  .modal__close { background: none; border: none; font-size: 22px; cursor: pointer; line-height: 1; }
+  .modal__header h2 { margin: 0; font-size: 16px; font-weight: 600; }
+  .modal__close {
+    background: none; border: none; font-size: 20px; cursor: pointer; line-height: 1;
+    width: 32px; height: 32px; border-radius: var(--radius-md, 8px); color: var(--text-secondary, #555);
+  }
+  .modal__close:hover { background: var(--surface-chip, #f2f2ef); }
   .modal__body { padding: 20px; }
 </style>

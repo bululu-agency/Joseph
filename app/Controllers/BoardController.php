@@ -12,8 +12,18 @@ final class BoardController extends Controller
     {
         $id = (int) $params['id'];
         $this->app->gate->authorize($this->app->gate->canViewProject($id));
-        $project = $this->app->projects->find($id);
-        return $this->render('board/show', ['project' => $project]);
+        $permissions = [
+            'edit' => $this->app->gate->canEditProject($id),
+            'manage' => $this->app->gate->canManageProject($id),
+        ];
+        $board = $this->app->board->load($id, $permissions);
+
+        return $this->render('board/show', [
+            'board' => $board,
+            'activeNav' => 'projects',
+            'activeProjectId' => $id,
+            'mainBoardLayout' => true,
+        ]);
     }
 
     public function data(array $params): Response

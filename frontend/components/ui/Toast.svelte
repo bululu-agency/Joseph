@@ -10,8 +10,12 @@
 
 <style>
   .toast-stack {
-    position: fixed; bottom: 16px; right: 16px; display: flex; flex-direction: column;
-    gap: 8px; z-index: 2000;
+    position: fixed; bottom: 16px; right: 16px; left: 16px; display: flex; flex-direction: column;
+    align-items: flex-end; gap: 8px; z-index: 2000;
+  }
+  @media (max-width: 860px) {
+    .toast-stack { bottom: calc(env(safe-area-inset-bottom, 0px) + 86px); left: 16px; align-items: stretch; }
+    .toast { max-width: none; }
   }
   .toast {
     padding: 10px 16px; border-radius: 8px; background: #1e293b; color: #fff;

@@ -1,16 +1,18 @@
-<h1>Your projects</h1>
-<?php if (empty($projects)): ?>
-    <p class="muted">No projects yet. <a href="<?= e(url('/projects/create')) ?>">Create one</a>.</p>
-<?php else: ?>
-    <div class="project-list">
-        <?php foreach ($projects as $p): ?>
-            <div class="card project-item">
-                <div>
-                    <span class="color-dot" style="background:<?= e($p['color']) ?>"></span>
-                    <a href="<?= e(url('/projects/' . $p['id'])) ?>"><strong><?= e($p['name']) ?></strong></a>
-                    <span class="muted"> · <?= e($p['type'] === 'crm' ? 'CRM pipeline' : 'Task board') ?></span>
-                </div>
-            </div>
-        <?php endforeach; ?>
+<header class="mobile-header">
+    <div style="display:flex;align-items:center;gap:10px">
+        <span class="sidebar__mark">J</span>
+        <span style="font-weight:600;font-size:17px;letter-spacing:-0.01em">Joseph</span>
     </div>
-<?php endif; ?>
+    <div style="display:flex;align-items:center;gap:4px">
+        <button type="button" class="iconbtn" style="width:44px;height:44px" aria-label="Search" data-search-trigger><?= icon('search', 20) ?></button>
+        <a href="<?= e(url('/profile')) ?>" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center" aria-label="Account: <?= e($auth['name']) ?>">
+            <span class="avatar avatar--md" style="width:34px;height:34px;font-size:12px"><?= e(initials($auth['name'])) ?></span>
+        </a>
+    </div>
+</header>
+
+<div id="home-root" data-island="Home" data-props="<?= e(json_encode([
+    'userName' => $userName,
+    'summaries' => $summaries,
+    'openTasks' => $openTasks,
+], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)) ?>"></div>

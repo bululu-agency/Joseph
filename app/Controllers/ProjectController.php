@@ -14,14 +14,42 @@ final class ProjectController extends Controller
 {
     public function index(array $params): Response
     {
-        $projects = $this->app->projects->listForUser($this->app->auth->user(), true);
-        return $this->render('projects/index', ['projects' => $projects]);
+        $user = $this->app->auth->user();
+        $projects = $this->app->projects->listForUser($user, true);
+
+        $rows = array_map(function (array $p) {
+            $columns = $this->app->columns->listForProject((int) $p['id']);
+            $taskCount = array_sum(array_column($columns, 'task_count'));
+            $memberCount = count($this->app->projects->members((int) $p['id']));
+
+            return [
+                'id' => (int) $p['id'],
+                'name' => $p['name'],
+                'description' => $p['description'],
+                'type' => $p['type'],
+                'color' => $p['color'],
+                'isArchived' => (bool) $p['is_archived'],
+                'initial' => mb_strtoupper(mb_substr($p['name'], 0, 1)),
+                'taskCount' => $taskCount,
+                'memberCount' => $memberCount,
+                'canManage' => $this->app->gate->canManageProject((int) $p['id']),
+            ];
+        }, $projects);
+
+        return $this->render('projects/index', [
+            'activeNav' => 'projects',
+            'rows' => $rows,
+            'canCreate' => \Joseph\Auth\Role::atLeast($user['role'], Role::COLLABORATOR),
+        ]);
     }
 
     public function create(array $params): Response
     {
         $this->app->gate->authorize(\Joseph\Auth\Role::atLeast($this->app->auth->user()['role'], Role::COLLABORATOR));
-        return $this->render('projects/create');
+        return $this->render('projects/create', [
+            'activeNav' => 'projects',
+            'old' => Session::get('_old', []),
+        ]);
     }
 
     public function store(array $params): Response
@@ -37,9 +65,11 @@ final class ProjectController extends Controller
         ]);
 
         if ($v->fails()) {
+            Session::set('_old', $this->request->all());
             Session::flash('error', implode(' ', $v->errors()));
             return $this->redirectTo('/projects/create');
         }
+        Session::remove('_old');
 
         $data = $v->validated();
         $project = $this->app->projects->create(
