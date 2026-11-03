@@ -3,7 +3,7 @@
 # just gives contributors a one-command way to get PHP + MySQL + a test
 # mailbox running without installing any of it natively.
 #
-#   docker compose up -d              # app (http://localhost:8000), db, mail (http://localhost:8025)
+#   docker compose up -d              # app (http://localhost:8000), db, adminer, mail (http://localhost:8025)
 #   docker compose run --rm node npm install
 #   docker compose run --rm node npm run build     # or: docker compose --profile dev up vite
 #   docker compose exec app php cli/migrate.php up
@@ -11,6 +11,8 @@
 #
 # In the installer's database step, use host "db", port 3306,
 # database "joseph", user "joseph", password "joseph" (set below).
+# Browse that same database at http://localhost:8081 (Adminer) with the
+# same credentials, server field "db".
 
 services:
   app:
@@ -39,6 +41,17 @@ services:
       - "3307:3306"
     volumes:
       - db_data:/var/lib/mysql
+    networks:
+      - joseph
+
+  # Database browser/editor. http://localhost:8081 — system "MySQL",
+  # server "db", username "joseph", password "joseph", database "joseph".
+  adminer:
+    image: adminer:latest
+    ports:
+      - "8081:8080"
+    depends_on:
+      - db
     networks:
       - joseph
 

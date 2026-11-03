@@ -35,21 +35,28 @@ Requirements: PHP 8.1+ with `pdo_mysql`, `mbstring`, `json`, `openssl`,
 Joseph itself never needs Docker — production is plain PHP on shared
 hosting (see [§15](docs/TECHNICAL_PLAN.md#15-shared-hosting-constraints)
 of the technical plan). But `docker-compose.yml` gives contributors a
-one-command way to get PHP 8.1, MySQL, and a test mailbox running
-without installing any of it natively.
+one-command way to get PHP 8.1, MySQL, a database browser, and a test
+mailbox running without installing any of it natively.
 
 ```bash
-docker compose up -d                        # app (http://localhost:8000), db, mail (http://localhost:8025)
+docker compose up -d                        # app, db, adminer, mail
 docker compose run --rm node npm install
 docker compose run --rm node npm run build  # production frontend build
 docker compose exec app php cli/migrate.php up
 open http://localhost:8000/install.php
 ```
 
+| Service | URL | Notes |
+|---|---|---|
+| app | http://localhost:8000 | the application itself |
+| db | `db:3306` inside the network | MySQL 8, not exposed to the host by default |
+| adminer | http://localhost:8081 | database browser — system MySQL, server `db` |
+| mail | http://localhost:8025 | catches every email the app sends |
+
 In the installer's database step, use host `db`, port `3306`, database
 `joseph`, user `joseph`, password `joseph` — set in `docker-compose.yml`.
-In **Settings → Email**, point SMTP at host `mail`, port `1025`,
-encryption `none`, and read what it sent at http://localhost:8025.
+The same credentials log into Adminer. In **Settings → Email**, point
+SMTP at host `mail`, port `1025`, encryption `none`.
 
 For frontend hot reload, set `app.debug` to `true` in
 `config/config.php`, then:
