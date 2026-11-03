@@ -1,6 +1,7 @@
 <h1>Install Joseph — Database</h1>
 <?php if (!empty($error)): ?><div class="error"><?= e($error) ?></div><?php endif; ?>
-<form method="post" action="install.php?step=2">
+<?php if (!empty($force)): ?><p class="muted">⚠️ Running with <code>?force</code> — existing tables with this prefix will be reused as-is, not recreated.</p><?php endif; ?>
+<form method="post" action="install.php?step=2<?= !empty($force) ? '&force=1' : '' ?>">
     <label for="host">Host</label>
     <input type="text" id="host" name="host" value="<?= e($old['host'] ?? 'localhost') ?>">
     <label for="port">Port</label>

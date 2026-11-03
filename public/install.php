@@ -102,7 +102,7 @@ if ($step === 1) {
 // Step 2: database connection
 // ---------------------------------------------------------------------
 if ($step === 2 && $_SERVER['REQUEST_METHOD'] === 'GET') {
-    render(view('step2-database', ['error' => null]));
+    render(view('step2-database', ['error' => null, 'force' => $force]));
     exit;
 }
 
@@ -118,7 +118,7 @@ if ($step === 2 && $_SERVER['REQUEST_METHOD'] === 'POST') {
     ];
 
     if (!preg_match('/^[a-z0-9_]{1,10}$/', $db['prefix'])) {
-        render(view('step2-database', ['error' => 'Table prefix must be lowercase letters, numbers, or underscores (max 10 chars).', 'old' => $db]));
+        render(view('step2-database', ['error' => 'Table prefix must be lowercase letters, numbers, or underscores (max 10 chars).', 'old' => $db, 'force' => $force]));
         exit;
     }
 
@@ -135,17 +135,17 @@ if ($step === 2 && $_SERVER['REQUEST_METHOD'] === 'POST') {
             ? version_compare(preg_replace('/[^0-9.].*/', '', $version), '10.3', '>=')
             : version_compare(preg_replace('/[^0-9.].*/', '', $version), '5.7', '>=');
         if (!$minOk) {
-            render(view('step2-database', ['error' => "Server version {$version} is too old (need MySQL 5.7+ or MariaDB 10.3+).", 'old' => $db]));
+            render(view('step2-database', ['error' => "Server version {$version} is too old (need MySQL 5.7+ or MariaDB 10.3+).", 'old' => $db, 'force' => $force]));
             exit;
         }
 
         $existing = $pdo->query("SHOW TABLES LIKE '{$db['prefix']}users'")->fetch();
-        if ($existing !== false) {
-            render(view('step2-database', ['error' => "Tables already exist with prefix '{$db['prefix']}'. Choose a different prefix, or add ?force to the URL to proceed anyway.", 'old' => $db]));
+        if ($existing !== false && !$force) {
+            render(view('step2-database', ['error' => "Tables already exist with prefix '{$db['prefix']}'. Choose a different prefix, or add ?force to the URL to proceed anyway.", 'old' => $db, 'force' => $force]));
             exit;
         }
     } catch (\Throwable $e) {
-        render(view('step2-database', ['error' => 'Could not connect: ' . $e->getMessage(), 'old' => $db]));
+        render(view('step2-database', ['error' => 'Could not connect: ' . $e->getMessage(), 'old' => $db, 'force' => $force]));
         exit;
     }
 
