@@ -51,7 +51,7 @@ final class Mailer
         $cfg = $this->settings->smtp();
 
         if (!$cfg['host'] || !$cfg['from_email']) {
-            return ['ok' => false, 'log' => "Host or From address not configured.\n"];
+            return ['ok' => false, 'log' => t('mail.test_not_configured') . "\n"];
         }
 
         try {
@@ -59,9 +59,9 @@ final class Mailer
                 $cfg,
                 $toEmail,
                 $toEmail,
-                '[' . ($this->settings->get('app.name', 'Joseph')) . '] Test email',
-                '<p>This is a test email from Joseph. If you received this, SMTP is configured correctly.</p>',
-                'This is a test email from Joseph. If you received this, SMTP is configured correctly.'
+                t('mail.test_subject', ['app' => $this->settings->get('app.name', 'Joseph')]),
+                '<p>' . e(t('mail.test_body')) . '</p>',
+                t('mail.test_body')
             );
             return ['ok' => true, 'log' => implode("\n", $this->transcript)];
         } catch (\Throwable $e) {

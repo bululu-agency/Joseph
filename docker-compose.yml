@@ -24,7 +24,7 @@ services:
     volumes:
       - .:/var/www/html
     ports:
-      - "8000:8000"
+      - "${APP_PORT:-8000}:8000"
     depends_on:
       - db
     networks:
@@ -33,12 +33,12 @@ services:
   db:
     image: mysql:8.0
     environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: joseph
-      MYSQL_USER: joseph
-      MYSQL_PASSWORD: joseph
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${DB_DATABASE:-joseph}
+      MYSQL_USER: ${DB_USER:-joseph}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-joseph}
     ports:
-      - "3307:3306"
+      - "${DB_PORT:-3307}:3306"
     volumes:
       - db_data:/var/lib/mysql
     networks:
@@ -49,7 +49,7 @@ services:
   adminer:
     image: adminer:latest
     ports:
-      - "8081:8080"
+      - "${ADMINER_PORT:-8081}:8080"
     depends_on:
       - db
     networks:
@@ -60,8 +60,8 @@ services:
   mail:
     image: axllent/mailpit
     ports:
-      - "8025:8025"
-      - "1025:1025"
+      - "${MAIL_UI_PORT:-8025}:8025"
+      - "${MAIL_SMTP_PORT:-1025}:1025"
     networks:
       - joseph
 
@@ -83,9 +83,11 @@ services:
     working_dir: /app
     volumes:
       - .:/app
+    environment:
+      VITE_PUBLIC_PORT: ${VITE_PORT:-5173}
     command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
     ports:
-      - "5173:5173"
+      - "${VITE_PORT:-5173}:5173"
     networks:
       - joseph
     profiles: ["dev"]

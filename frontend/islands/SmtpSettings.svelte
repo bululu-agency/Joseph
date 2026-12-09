@@ -1,5 +1,6 @@
 <script>
   import { api } from '../lib/api.js';
+  import { t } from '../lib/i18n.js';
 
   let to = $state('');
   let result = $state(null);
@@ -12,23 +13,23 @@
     try {
       result = await api.post('/admin/settings/smtp/test', { to });
     } catch (e) {
-      result = { ok: false, log: e.error ?? 'Request failed' };
+      result = { ok: false, log: e.error ?? t('js.api.request_failed') };
     } finally {
       sending = false;
     }
   }
 </script>
 
-<h2>Send a test email</h2>
-<p class="muted">Settings are saved by the form above before this tests them.</p>
+<h2>{t('js.smtp.title')}</h2>
+<p class="muted">{t('js.smtp.help')}</p>
 <div class="field">
-  <label for="test-to">Send test to</label>
+  <label for="test-to">{t('js.smtp.send_to')}</label>
   <input id="test-to" type="email" bind:value={to} placeholder="you@example.com" />
 </div>
-<button type="button" class="primary" onclick={sendTest} disabled={sending}>{sending ? 'Sending…' : 'Send test email'}</button>
+<button type="button" class="btn btn--primary" onclick={sendTest} disabled={sending}>{sending ? t('js.smtp.sending') : t('js.smtp.send')}</button>
 
 {#if result}
-  <p class={result.ok ? 'success-text' : 'error-text'}>{result.ok ? 'Sent successfully.' : 'Failed.'}</p>
+  <p class={result.ok ? 'success-text' : 'error-text'}>{result.ok ? t('js.smtp.ok') : t('js.smtp.failed')}</p>
   <pre class="transcript">{result.log}</pre>
 {/if}
 

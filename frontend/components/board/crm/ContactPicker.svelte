@@ -1,6 +1,7 @@
 <script>
   import Icon from '../../ui/Icon.svelte';
   import { api } from '../../../lib/api.js';
+  import { t } from '../../../lib/i18n.js';
 
   let { projectId, contact = null, onSelect } = $props();
 
@@ -27,19 +28,19 @@
 </script>
 
 <div class="contact-picker">
-  <p class="eyebrow">Contact</p>
+  <p class="eyebrow">{t('js.crm.contact')}</p>
   {#if contact}
     <div class="contact-picker__current">
       <span class="avatar avatar--md">{contact.name.split(/\s+/).map((w) => w[0]).join('').slice(0,2).toUpperCase()}</span>
       <span style="flex:1;min-width:0">
         <strong>{contact.name}</strong>{#if contact.company}<span class="muted"> · {contact.company}</span>{/if}
       </span>
-      <button type="button" class="btn btn--ghost btn--sm" onclick={() => onSelect(null)}>Change</button>
+      <button type="button" class="btn btn--ghost btn--sm" onclick={() => onSelect(null)}>{t('js.crm.change')}</button>
     </div>
   {:else}
     <div style="position:relative">
       <Icon name="search" size={14} class="contact-picker__icon" />
-      <input type="text" placeholder="Search contacts…" bind:value={query} oninput={search} class="input" style="height:38px;padding-left:32px" />
+      <input type="text" placeholder={t('js.crm.search_contacts')} bind:value={query} oninput={search} class="input" style="height:38px;padding-left:32px" />
     </div>
     {#if results.length}
       <div class="contact-picker__results">
@@ -50,13 +51,13 @@
     {/if}
     {#if !showNewForm}
       <button type="button" class="btn btn--ghost btn--sm" style="align-self:flex-start" onclick={() => (showNewForm = true)}>
-        <Icon name="plus" size={14} strokeWidth={2} /> New contact
+        <Icon name="plus" size={14} strokeWidth={2} /> {t('js.crm.new_contact')}
       </button>
     {:else}
       <div class="contact-picker__new">
-        <input type="text" placeholder="Name" bind:value={newName} class="input" style="height:38px" />
-        <input type="text" placeholder="Company (optional)" bind:value={newCompany} class="input" style="height:38px" />
-        <button type="button" class="btn btn--primary btn--sm" onclick={createContact}>Create</button>
+        <input type="text" placeholder={t('js.crm.name')} bind:value={newName} class="input" style="height:38px" />
+        <input type="text" placeholder={t('js.crm.company_optional')} bind:value={newCompany} class="input" style="height:38px" />
+        <button type="button" class="btn btn--primary btn--sm" onclick={createContact}>{t('js.common.create')}</button>
       </div>
     {/if}
   {/if}

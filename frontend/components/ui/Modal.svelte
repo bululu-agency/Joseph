@@ -1,4 +1,5 @@
 <script>
+  import { t } from '../../lib/i18n.js';
   let { title = '', onClose = () => {}, children } = $props();
 
   function handleKeydown(e) {
@@ -16,7 +17,7 @@
   <div class="modal" role="dialog" aria-modal="true" aria-label={title}>
     <div class="modal__header">
       <h2>{title}</h2>
-      <button class="modal__close" onclick={onClose} aria-label="Close">&times;</button>
+      <button class="modal__close" onclick={onClose} aria-label={t('js.ui.close')}>&times;</button>
     </div>
     <div class="modal__body">
       {@render children?.()}

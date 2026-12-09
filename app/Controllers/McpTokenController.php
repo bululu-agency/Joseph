@@ -29,48 +29,48 @@ final class McpTokenController extends Controller
         $mcpEnabled = (bool) $this->app->settings->get('mcp.enabled', false);
 
         if (!$mcpEnabled) {
-            return $this->jsonError('MCP is not enabled. Ask an admin to enable it in Settings → Agents.', 403);
+            return $this->jsonError(t('tokens.api_disabled'), 403);
         }
 
         if (!$isAdmin) {
             if (!$allowUserTokens || $targetUserId !== (int) $actor['id']) {
-                return $this->jsonError('You are not allowed to create agent tokens.', 403);
+                return $this->jsonError(t('tokens.not_allowed'), 403);
             }
         }
 
         $name = trim((string) $this->request->input('name', ''));
         if ($name === '') {
-            return $this->jsonError('Give the token a name, e.g. "Claude Code laptop".', 422);
+            return $this->jsonError(t('tokens.name_required'), 422);
         }
 
-        $scopes = (array) $this->request->input('scopes', explode(',', (string) $this->app->settings->get('mcp.default_scopes', 'read,write')));
-        $scopes = implode(',', array_intersect($scopes, ['read', 'write', 'crm']));
+        $scopes = $this->request->input('scopes');
+        $scopes = is_array($scopes) ? $scopes : explode(',', (string) $this->app->settings->get('mcp.default_scopes', 'read,write'));
 
-        $projectIds = $this->request->input('project_ids', null);
+        // project_ids: absent/null = every project this user can access.
+        $projectIds = $this->request->input('project_ids');
+        $projectIds = is_array($projectIds) ? $projectIds : null;
+
         $maxDays = (int) $this->app->settings->get('mcp.max_token_days', 365);
         $expiresInDays = (int) $this->request->input('expires_in_days', $maxDays ?: 365);
         if ($maxDays > 0) {
-            $expiresInDays = min($expiresInDays, $maxDays);
+            $expiresInDays = $expiresInDays > 0 ? min($expiresInDays, $maxDays) : $maxDays; // "never" is capped
         }
 
-        $rawToken = 'jp_mcp_' . bin2hex(random_bytes(24));
-        $id = $this->app->db->insert('mcp_tokens', [
-            'user_id' => $targetUserId,
-            'created_by' => $actor['id'],
-            'name' => $name,
-            'kind' => 'pat',
-            'token_hash' => hash('sha256', $rawToken),
-            'token_prefix' => substr($rawToken, 0, 12),
-            'scopes' => $scopes !== '' ? $scopes : 'read',
-            'project_ids' => $projectIds !== null ? json_encode((array) $projectIds) : null,
-            'expires_at' => $expiresInDays > 0 ? date('Y-m-d H:i:s', time() + $expiresInDays * 86400) : null,
-            'created_at' => date('Y-m-d H:i:s'),
-        ]);
+        $target = $targetUserId === (int) $actor['id']
+            ? $actor
+            : $this->app->db->fetchOne('SELECT * FROM ' . $this->app->db->table('users') . ' WHERE id = :id AND is_active = 1', ['id' => $targetUserId]);
+        if ($target === null) {
+            return $this->jsonError(t('users.unknown_or_inactive'), 422);
+        }
+
+        $tokens = new \Joseph\Services\ApiTokenService($this->app->db, $this->app->projects);
+        $created = $tokens->create($target, (int) $actor['id'], $name, $scopes, $projectIds, $expiresInDays);
 
         return $this->json([
-            'token' => $rawToken,
-            'id' => $id,
+            'token' => $created['token'],
+            'id' => $created['id'],
             'warning' => 'This token is shown once. Store it now — it cannot be recovered.',
+            'tokens' => $tokens->list($this->app->gate->isAdmin() ? null : (int) $actor['id']),
         ]);
     }
 
@@ -79,12 +79,12 @@ final class McpTokenController extends Controller
         $id = (int) $params['id'];
         $token = $this->app->db->fetchOne('SELECT * FROM ' . $this->app->db->table('mcp_tokens') . ' WHERE id = :id', ['id' => $id]);
         if ($token === null) {
-            throw new HttpException(404, 'Token not found');
+            throw new HttpException(404, t('tokens.not_found'));
         }
 
         $isOwner = (int) $token['user_id'] === $this->userId();
         if (!$isOwner && !$this->app->gate->isAdmin()) {
-            throw new HttpException(403, 'Forbidden');
+            throw new HttpException(403, t('tokens.forbidden'));
         }
 
         $this->app->db->update('mcp_tokens', ['revoked_at' => date('Y-m-d H:i:s')], 'id = :id', ['id' => $id]);

@@ -14,7 +14,9 @@ jobs:
           php-version: '8.1'
           extensions: pdo_mysql, mbstring, json, openssl, ctype, filter
       - name: Lint PHP
-        run: find app database public cli -name '*.php' -print0 | xargs -0 -n1 php -l
+        run: find app database public cli lang views -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Check translations
+        run: php cli/check-i18n.php
 
   frontend-build:
     runs-on: ubuntu-latest

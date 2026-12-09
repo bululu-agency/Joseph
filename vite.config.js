@@ -18,7 +18,7 @@ export default defineConfig(({ command }) => ({
       configureServer(server) {
         server.httpServer?.once('listening', () => {
           try {
-            writeFileSync('storage/vite.hot', 'http://localhost:5173');
+            writeFileSync('storage/vite.hot', 'http://localhost:' + (process.env.VITE_PUBLIC_PORT || 5173));
           } catch {
             // storage/ may not exist in some dev setups; non-fatal.
           }

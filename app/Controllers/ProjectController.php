@@ -110,7 +110,7 @@ final class ProjectController extends Controller
         }
 
         $this->app->projects->update($id, $v->validated());
-        Session::flash('success', 'Project updated.');
+        Session::flash('success', t('projects.updated'));
         return $this->redirectTo('/projects/' . $id . '/edit');
     }
 
@@ -127,7 +127,7 @@ final class ProjectController extends Controller
         $id = (int) $params['id'];
         $this->app->gate->authorize($this->app->gate->canManageProject($id));
         $this->app->projects->delete($id);
-        Session::flash('success', 'Project deleted.');
+        Session::flash('success', t('projects.deleted'));
         return $this->redirectTo('/projects');
     }
 
@@ -153,7 +153,7 @@ final class ProjectController extends Controller
         }
 
         $this->app->projects->addMember($id, $userId, $role, $this->userId());
-        Session::flash('success', 'Member added.');
+        Session::flash('success', t('projects.member_added'));
         return $this->redirectTo('/projects/' . $id . '/members');
     }
 

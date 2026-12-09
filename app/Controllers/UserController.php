@@ -7,6 +7,7 @@ namespace Joseph\Controllers;
 use Joseph\Auth\Auth;
 use Joseph\Auth\Role;
 use Joseph\Core\HttpException;
+use Joseph\Core\I18n;
 use Joseph\Core\Response;
 use Joseph\Core\Session;
 use Joseph\Core\Validator;
@@ -44,7 +45,7 @@ final class UserController extends Controller
         $data = $v->validated();
         $exists = $this->app->db->fetchColumn('SELECT COUNT(*) FROM ' . $this->app->db->table('users') . ' WHERE email = :e', ['e' => $data['email']]);
         if ((int) $exists > 0) {
-            Session::flash('error', 'A user with that email already exists.');
+            Session::flash('error', t('users.email_taken'));
             return $this->redirectTo('/admin/users/create');
         }
 
@@ -72,17 +73,23 @@ final class UserController extends Controller
 
         $setPasswordUrl = url('/reset-password/' . $token);
         if ($this->app->mailer->isConfigured()) {
-            $html = $this->app->view->partial('emails/welcome', [
-                'name' => $data['name'],
-                'app_name' => $this->app->settings->get('app.name', 'Joseph'),
-                'set_password_url' => $setPasswordUrl,
+            $appName = $this->app->settings->get('app.name', 'Joseph');
+            // A brand-new user has no language yet, so the welcome mail goes out in English.
+            [$html, $subject, $text] = I18n::with(I18n::DEFAULT, fn (): array => [
+                $this->app->view->partial('emails/welcome', [
+                    'name' => $data['name'],
+                    'app_name' => $appName,
+                    'set_password_url' => $setPasswordUrl,
+                ]),
+                t('emails.subject_prefix', ['subject' => t('emails.subject_welcome', ['app' => $appName])]),
+                t('emails.welcome_text', ['url' => $setPasswordUrl]),
             ]);
-            $this->app->mailer->send($data['email'], $data['name'], '[Joseph] Your account on ' . $this->app->settings->get('app.name', 'Joseph'), $html, "Set your password: {$setPasswordUrl}");
+            $this->app->mailer->send($data['email'], $data['name'], $subject, $html, $text);
         } else {
             $this->app->logger->info('Welcome / set-password link (SMTP not configured)', ['email' => $data['email'], 'url' => $setPasswordUrl]);
         }
 
-        Session::flash('success', 'User created. A set-password link has been emailed (or logged, if SMTP is not yet configured).');
+        Session::flash('success', t('users.created'));
         return $this->redirectTo('/admin/users');
     }
 
@@ -91,7 +98,7 @@ final class UserController extends Controller
         $id = (int) $params['id'];
         $user = $this->app->db->fetchOne('SELECT * FROM ' . $this->app->db->table('users') . ' WHERE id = :id', ['id' => $id]);
         if ($user === null) {
-            throw new HttpException(404, 'User not found');
+            throw new HttpException(404, t('users.not_found'));
         }
         return $this->render('users/form', ['user' => $user]);
     }
@@ -112,12 +119,12 @@ final class UserController extends Controller
         $data = $v->validated();
 
         if ($data['role'] !== Role::ADMIN && $this->isLastActiveAdmin($id)) {
-            Session::flash('error', 'You cannot demote the last active admin.');
+            Session::flash('error', t('users.cannot_demote_last_admin'));
             return $this->redirectTo('/admin/users/' . $id . '/edit');
         }
 
         $this->app->db->update('users', ['name' => $data['name'], 'role' => $data['role']], 'id = :id', ['id' => $id]);
-        Session::flash('success', 'User updated.');
+        Session::flash('success', t('users.updated'));
         return $this->redirectTo('/admin/users');
     }
 
@@ -126,12 +133,12 @@ final class UserController extends Controller
         $id = (int) $params['id'];
         $user = $this->app->db->fetchOne('SELECT * FROM ' . $this->app->db->table('users') . ' WHERE id = :id', ['id' => $id]);
         if ($user === null) {
-            throw new HttpException(404, 'User not found');
+            throw new HttpException(404, t('users.not_found'));
         }
 
         $disabling = (bool) $user['is_active'];
         if ($disabling && $this->isLastActiveAdmin($id)) {
-            Session::flash('error', 'You cannot disable the last active admin.');
+            Session::flash('error', t('users.cannot_disable_last_admin'));
             return $this->redirectTo('/admin/users');
         }
 

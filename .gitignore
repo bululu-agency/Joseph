@@ -14,3 +14,5 @@
 *.log
 .dev/
 /Joseph redesign.html
+
+.env

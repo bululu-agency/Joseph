@@ -2,9 +2,10 @@
   import Card from './Card.svelte';
   import Icon from '../ui/Icon.svelte';
   import { draggable, dropzone } from '../../lib/dnd.js';
+  import { t } from '../../lib/i18n.js';
 
   let {
-    column, tasks, members, labels, isCrm, currency, canEdit,
+    column, tasks, members, labels, properties, isCrm, currency, canEdit,
     onOpenTask, onMoveTask, onEditColumn, onCreateTask,
   } = $props();
 
@@ -72,10 +73,10 @@
     <h2 class="board-column__name">{column.name}</h2>
     <span class="board-column__count board-column__count--{column.wip_state}">{wipLabel}</span>
     {#if canEdit}
-      <button type="button" class="iconbtn" data-no-drag aria-label={`Add task to ${column.name}`} onclick={openAdd}>
+      <button type="button" class="iconbtn" data-no-drag aria-label={t('js.column.add_task_to', { name: column.name })} onclick={openAdd}>
         <Icon name="plus" size={16} strokeWidth={2} />
       </button>
-      <button type="button" class="iconbtn" data-no-drag aria-label={`${column.name} column settings`} onclick={() => onEditColumn(column)}>
+      <button type="button" class="iconbtn" data-no-drag aria-label={t('js.column.settings', { name: column.name })} onclick={() => onEditColumn(column)}>
         <Icon name="more-horizontal" size={16} strokeWidth={2} />
       </button>
     {/if}
@@ -84,35 +85,35 @@
   <div class="board-column__body" bind:this={bodyEl} class:column--blocked={blocked}>
     {#each tasks as task (task.id)}
       <div data-task-id={task.id}>
-        <Card {task} {members} {labels} {isCrm} {currency} {canEdit} onOpen={onOpenTask} />
+        <Card {task} {members} {labels} {properties} {isCrm} {currency} {canEdit} onOpen={onOpenTask} />
       </div>
     {/each}
     {#if tasks.length === 0 && !adding}
-      <div class="board-column__empty">No tasks yet</div>
+      <div class="board-column__empty">{t('js.column.empty')}</div>
     {/if}
   </div>
 
   {#if canEdit}
     {#if adding}
       <form class="add-task-form" onsubmit={submitAdd}>
-        <label for={`new-task-${column.id}`} class="sr-only">Task title</label>
+        <label for={`new-task-${column.id}`} class="sr-only">{t('js.column.task_title')}</label>
         <input
           id={`new-task-${column.id}`}
           type="text"
-          placeholder="Task title"
+          placeholder={t('js.column.task_title')}
           bind:value={draft}
           onkeydown={onKeydown}
           class="add-task-form__input"
           autofocus
         />
         <span class="add-task-form__actions">
-          <button type="button" class="btn btn--ghost btn--sm" onclick={cancelAdd}>Cancel</button>
-          <button type="submit" class="btn btn--primary btn--sm">Add task</button>
+          <button type="button" class="btn btn--ghost btn--sm" onclick={cancelAdd}>{t('js.common.cancel')}</button>
+          <button type="submit" class="btn btn--primary btn--sm">{t('js.column.add_task')}</button>
         </span>
       </form>
     {:else}
       <button type="button" class="board-column__add" onclick={openAdd}>
-        <Icon name="plus" size={16} strokeWidth={2} /> Add task
+        <Icon name="plus" size={16} strokeWidth={2} /> {t('js.column.add_task')}
       </button>
     {/if}
   {/if}

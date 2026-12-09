@@ -3,6 +3,7 @@
   import ColumnModal from '../components/board/ColumnModal.svelte';
   import TaskPanel from '../components/board/TaskPanel.svelte';
   import MetricsStrip from '../components/board/MetricsStrip.svelte';
+  import PropertiesPanel from '../components/board/properties/PropertiesPanel.svelte';
   import Icon from '../components/ui/Icon.svelte';
   import Toast from '../components/ui/Toast.svelte';
   import { api } from '../lib/api.js';
@@ -10,12 +11,14 @@
   import { pushToast } from '../lib/stores.svelte.js';
   import { dropzone } from '../lib/dnd.js';
   import { viewport } from '../lib/viewport.svelte.js';
+  import { t } from '../lib/i18n.js';
 
   let { projectId, board: initialBoard } = $props();
 
   let board = $state(initialBoard);
   let editingColumn = $state(null);
   let showNewColumn = $state(false);
+  let showProperties = $state(false);
   let openTaskId = $state(null);
   let search = $state('');
   let assigneeFilter = $state('');
@@ -31,7 +34,7 @@
   const canEdit = $derived(board.permissions.edit ?? false);
   const canManage = $derived(board.permissions.manage ?? false);
   const totalTasks = $derived(board.tasks.length);
-  const totalLabel = $derived(totalTasks === 1 ? '1 task' : `${totalTasks} tasks`);
+  const totalLabel = $derived(t('js.board.task_count', { count: totalTasks }));
 
   function matchesFilters(t) {
     if (search.trim() && !t.title.toLowerCase().includes(search.trim().toLowerCase())) return false;
@@ -65,7 +68,7 @@
       }
     } catch (e) {
       task.column_id = prevColumnId;
-      pushToast(e.error ?? 'Could not move task', 'error');
+      pushToast(e.error ?? t('js.board.err_move'), 'error');
     }
   }
 
@@ -74,7 +77,7 @@
       const data = await api.post(`/api/projects/${projectId}/columns/reorder`, { ordered_ids: orderedIds });
       board.columns = data.columns.map((c) => ({ ...board.columns.find((bc) => bc.id === c.id), ...c }));
     } catch (e) {
-      pushToast(e.error ?? 'Could not reorder columns', 'error');
+      pushToast(e.error ?? t('js.board.err_reorder_columns'), 'error');
     }
   }
 
@@ -95,7 +98,7 @@
       const col = board.columns.find((c) => c.id === columnId);
       Object.assign(col, data.column);
     } catch (e) {
-      pushToast(e.error ?? 'Could not create task', 'error');
+      pushToast(e.error ?? t('js.board.err_create_task'), 'error');
     }
   }
 
@@ -113,19 +116,19 @@
       editingColumn = null;
       showNewColumn = false;
     } catch (e) {
-      pushToast(e.error ?? 'Could not save column', 'error');
+      pushToast(e.error ?? t('js.board.err_save_column'), 'error');
     }
   }
 
   async function deleteColumn(column) {
-    if (!window.confirm(`Delete column "${column.name}"? Tasks must be moved first if it's not empty.`)) return;
+    if (!window.confirm(t('js.board.confirm_delete_column', { name: column.name }))) return;
     try {
       await api.del(`/api/columns/${column.id}`);
       board.columns = board.columns.filter((c) => c.id !== column.id);
       if (activeColumnId === column.id) activeColumnId = board.columns[0]?.id ?? null;
       editingColumn = null;
     } catch (e) {
-      pushToast(e.error ?? 'Could not delete column (move its tasks out first)', 'error');
+      pushToast(e.error ?? t('js.board.err_delete_column'), 'error');
     }
   }
 
@@ -138,28 +141,117 @@
     board.tasks = board.tasks.filter((t) => t.id !== taskId);
     openTaskId = null;
   }
+
+  function handlePropertyValueChanged(taskId, propertyId, value) {
+    const task = board.tasks.find((t) => t.id === taskId);
+    if (task) task.properties = { ...(task.properties ?? {}), [propertyId]: value };
+  }
+
+  async function createProperty(data) {
+    try {
+      const res = await api.post(`/api/projects/${projectId}/properties`, data);
+      board.properties = [...board.properties, res.property];
+      for (const t of board.tasks) t.properties = { ...t.properties, [res.property.id]: res.property.type === 'multi_select' ? [] : null };
+    } catch (e) {
+      pushToast(e.error ?? t('js.board.err_create_property'), 'error');
+    }
+  }
+
+  async function updateProperty(id, data) {
+    try {
+      const res = await api.patch(`/api/properties/${id}`, data);
+      const idx = board.properties.findIndex((p) => p.id === id);
+      if (idx !== -1) board.properties[idx] = res.property;
+    } catch (e) {
+      pushToast(e.error ?? t('js.board.err_update_property'), 'error');
+    }
+  }
+
+  async function deleteProperty(id) {
+    try {
+      await api.del(`/api/properties/${id}`);
+      board.properties = board.properties.filter((p) => p.id !== id);
+      for (const t of board.tasks) {
+        if (t.properties) delete t.properties[id];
+      }
+    } catch (e) {
+      pushToast(e.error ?? t('js.board.err_delete_property'), 'error');
+    }
+  }
+
+  async function reorderProperties(orderedIds) {
+    try {
+      const res = await api.post(`/api/projects/${projectId}/properties/reorder`, { ordered_ids: orderedIds });
+      board.properties = res.properties;
+    } catch (e) {
+      pushToast(e.error ?? t('js.board.err_reorder_properties'), 'error');
+    }
+  }
+
+  async function createPropertyOption(propertyId, data) {
+    try {
+      const res = await api.post(`/api/properties/${propertyId}/options`, data);
+      const p = board.properties.find((x) => x.id === propertyId);
+      if (p) p.options = [...p.options, res.option];
+    } catch (e) {
+      pushToast(e.error ?? t('js.board.err_add_option'), 'error');
+    }
+  }
+
+  async function updatePropertyOption(propertyId, optionId, data) {
+    try {
+      const res = await api.patch(`/api/property-options/${optionId}`, data);
+      const p = board.properties.find((x) => x.id === propertyId);
+      if (p) {
+        const idx = p.options.findIndex((o) => o.id === optionId);
+        if (idx !== -1) p.options[idx] = res.option;
+      }
+    } catch (e) {
+      pushToast(e.error ?? t('js.board.err_update_option'), 'error');
+    }
+  }
+
+  async function deletePropertyOption(propertyId, optionId) {
+    try {
+      await api.del(`/api/property-options/${optionId}`);
+      const p = board.properties.find((x) => x.id === propertyId);
+      if (p) p.options = p.options.filter((o) => o.id !== optionId);
+    } catch (e) {
+      pushToast(e.error ?? t('js.board.err_delete_option'), 'error');
+    }
+  }
+
+  async function reorderPropertyOptions(propertyId, orderedIds) {
+    try {
+      const res = await api.post(`/api/properties/${propertyId}/options/reorder`, { ordered_ids: orderedIds });
+      const p = board.properties.find((x) => x.id === propertyId);
+      if (p) p.options = res.options;
+    } catch (e) {
+      pushToast(e.error ?? t('js.board.err_reorder_options'), 'error');
+    }
+  }
 </script>
 
 <svelte:head><title>{board.project.name} · Joseph</title></svelte:head>
 
 <!-- Mobile header -->
 <header class="mobile-header board-mobile-header">
-  <a href={buildUrl('/projects')} class="iconbtn" style="width:44px;height:44px" aria-label="Back to projects"><Icon name="arrow-left" size={22} strokeWidth={2} /></a>
+  <a href={buildUrl('/projects')} class="iconbtn" style="width:44px;height:44px" aria-label={t('js.board.back_to_projects')}><Icon name="arrow-left" size={22} strokeWidth={2} /></a>
   <span class="tile" style="width:32px;height:32px">{board.project.name[0]?.toUpperCase()}</span>
   <span style="flex:1;min-width:0;display:flex;flex-direction:column;padding-left:6px">
     <h1 style="margin:0;font-size:18px;font-weight:600;letter-spacing:-0.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{board.project.name}</h1>
-    <span style="font-size:12px;color:var(--text-muted)">{isCrm ? 'CRM pipeline' : 'Task board'} · {totalLabel}</span>
+    <span style="font-size:12px;color:var(--text-muted)">{isCrm ? t('js.board.type_crm') : t('js.board.type_tasks')} · {totalLabel}</span>
   </span>
   {#if canManage}
-    <a href={buildUrl(`/projects/${projectId}/edit`)} class="iconbtn" style="width:44px;height:44px" aria-label="Project settings"><Icon name="settings" size={20} strokeWidth={1.8} /></a>
+    <a href={buildUrl(`/projects/${projectId}/edit`)} class="iconbtn" style="width:44px;height:44px" aria-label={t('js.board.project_settings')}><Icon name="settings" size={20} strokeWidth={1.8} /></a>
   {/if}
 </header>
 
 <main class="board">
   <!-- Desktop header -->
   <header class="board__header">
-    <nav aria-label="Breadcrumb" class="breadcrumb">
-      <a href={buildUrl('/projects')}>Projects</a>
+    <nav aria-label={t('js.board.breadcrumb')} class="breadcrumb">
+      <a href={buildUrl('/projects')}>{t('js.board.projects')}</a>
       <Icon name="chevron-right" size={14} strokeWidth={1.8} />
       <span aria-current="page" style="color:var(--text)">{board.project.name}</span>
     </nav>
@@ -167,15 +259,15 @@
       <div style="display:flex;align-items:center;gap:12px">
         <span class="tile" style="width:38px;height:38px;font-size:16px">{board.project.name[0]?.toUpperCase()}</span>
         <h1 style="margin:0;font-size:28px;line-height:1.1;font-weight:600;letter-spacing:-0.025em">{board.project.name}</h1>
-        <span class="chip" style="background:var(--surface-segmented)">{isCrm ? 'CRM pipeline' : 'Task board'}</span>
+        <span class="chip" style="background:var(--surface-segmented)">{isCrm ? t('js.board.type_crm') : t('js.board.type_tasks')}</span>
       </div>
       <div style="display:flex;align-items:center;gap:8px">
         {#each board.members.slice(0, 4) as m}
           <span class="avatar avatar--lg" title={m.name} style="box-shadow:0 0 0 2px var(--bg)">{m.initials}</span>
         {/each}
         {#if canManage}
-          <a href={buildUrl(`/projects/${projectId}/members`)} class="btn btn--default btn--sm" style="height:40px"><Icon name="users" size={16} strokeWidth={1.8} />Members</a>
-          <a href={buildUrl(`/projects/${projectId}/edit`)} class="iconbtn" style="width:40px;height:40px;border:1px solid var(--border-input);border-radius:var(--radius-lg)" aria-label="Project settings"><Icon name="settings" size={17} strokeWidth={1.8} /></a>
+          <a href={buildUrl(`/projects/${projectId}/members`)} class="btn btn--default btn--sm" style="height:40px"><Icon name="users" size={16} strokeWidth={1.8} />{t('js.board.members')}</a>
+          <a href={buildUrl(`/projects/${projectId}/edit`)} class="iconbtn" style="width:40px;height:40px;border:1px solid var(--border-input);border-radius:var(--radius-lg)" aria-label={t('js.board.project_settings')}><Icon name="settings" size={17} strokeWidth={1.8} /></a>
         {/if}
       </div>
     </div>
@@ -185,25 +277,28 @@
     <div class="board__toolbar">
       <div class="search-box" style="flex:0 1 260px">
         <Icon name="search" size={16} class="search-box__icon" />
-        <label for="task-search" class="sr-only">Search tasks</label>
-        <input id="task-search" type="search" placeholder="Search tasks" bind:value={search} class="input" style="height:40px;padding-left:36px" />
+        <label for="task-search" class="sr-only">{t('js.board.search_tasks')}</label>
+        <input id="task-search" type="search" placeholder={t('js.board.search_tasks')} bind:value={search} class="input" style="height:40px;padding-left:36px" />
       </div>
       <select bind:value={assigneeFilter} class="input" style="height:40px;width:auto;padding-right:30px">
-        <option value="">Assignee</option>
-        <option value="unassigned">Unassigned</option>
+        <option value="">{t('js.board.assignee')}</option>
+        <option value="unassigned">{t('js.board.unassigned')}</option>
         {#each board.members as m}<option value={m.id}>{m.name}</option>{/each}
       </select>
       <select bind:value={priorityFilter} class="input" style="height:40px;width:auto;padding-right:30px">
-        <option value="">Priority</option>
-        <option value="low">Low</option>
-        <option value="normal">Normal</option>
-        <option value="high">High</option>
-        <option value="urgent">Urgent</option>
+        <option value="">{t('js.board.priority')}</option>
+        <option value="low">{t('js.priority.low')}</option>
+        <option value="normal">{t('js.priority.normal')}</option>
+        <option value="high">{t('js.priority.high')}</option>
+        <option value="urgent">{t('js.priority.urgent')}</option>
       </select>
       <span style="margin-left:auto;font-family:var(--font-mono);font-size:12px;color:var(--text-muted)">{totalLabel}</span>
       {#if canEdit}
+        <button type="button" class="btn btn--default" onclick={() => (showProperties = true)}>
+          <Icon name="grid" size={16} strokeWidth={1.8} /> {t('js.board.properties')}
+        </button>
         <button type="button" class="btn btn--default" style="border-style:dashed" onclick={() => (showNewColumn = true)}>
-          <Icon name="plus" size={16} strokeWidth={2} /> Add column
+          <Icon name="plus" size={16} strokeWidth={2} /> {t('js.board.add_column')}
         </button>
       {/if}
     </div>
@@ -211,7 +306,7 @@
 
   {#if viewport.current}
     <!-- Mobile: column switcher + single active column -->
-    <div role="group" aria-label="Columns" class="column-switcher">
+    <div role="group" aria-label={t('js.board.columns')} class="column-switcher">
       {#each board.columns as col}
         <button type="button" class="column-switcher__btn" class:column-switcher__btn--active={col.id === activeColumnId} onclick={() => (activeColumnId = col.id)} aria-pressed={col.id === activeColumnId}>
           <span style="display:flex;align-items:center;gap:6px">
@@ -229,6 +324,7 @@
           tasks={tasksForColumn(activeColumn.id)}
           members={board.members}
           labels={board.labels}
+          properties={board.properties}
           {isCrm}
           currency={board.project.currency}
           {canEdit}
@@ -248,6 +344,7 @@
           tasks={tasksForColumn(column.id)}
           members={board.members}
           labels={board.labels}
+          properties={board.properties}
           {isCrm}
           currency={board.project.currency}
           {canEdit}
@@ -281,10 +378,27 @@
     members={board.members}
     labels={board.labels}
     columns={board.columns}
+    properties={board.properties}
     {canEdit}
     onClose={() => (openTaskId = null)}
     onUpdated={handleUpdatedTask}
+    onPropertyChanged={handlePropertyValueChanged}
     onDeleted={handleDeletedTask}
+  />
+{/if}
+
+{#if showProperties}
+  <PropertiesPanel
+    properties={board.properties}
+    onCreateProperty={createProperty}
+    onUpdateProperty={updateProperty}
+    onDeleteProperty={deleteProperty}
+    onReorderProperties={reorderProperties}
+    onCreateOption={createPropertyOption}
+    onUpdateOption={updatePropertyOption}
+    onDeleteOption={deletePropertyOption}
+    onReorderOptions={reorderPropertyOptions}
+    onClose={() => (showProperties = false)}
   />
 {/if}
 

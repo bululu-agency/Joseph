@@ -19,9 +19,13 @@ use Joseph\Controllers\McpTokenController;
 use Joseph\Controllers\NotificationController;
 use Joseph\Controllers\ProfileController;
 use Joseph\Controllers\ProjectController;
+use Joseph\Controllers\PropertyController;
 use Joseph\Controllers\SettingsController;
+use Joseph\Controllers\ProjectApiController;
 use Joseph\Controllers\TaskController;
 use Joseph\Controllers\UserController;
+use Joseph\Controllers\WebhookController;
+use Joseph\Api\DocsController;
 use Joseph\Mcp\McpController;
 
 /** @var \Joseph\Core\Router $router */
@@ -46,7 +50,7 @@ $router->post('/profile', [ProfileController::class, 'update']);
 $router->get('/profile/agents', [McpTokenController::class, 'mine']);
 $router->get('/notifications', [NotificationController::class, 'index']);
 $router->post('/notifications/read-all', [NotificationController::class, 'readAll']);
-$router->get('/api/notifications/unread-count', [NotificationController::class, 'unreadCount']);
+$router->get('/api/notifications/unread-count', [NotificationController::class, 'unreadCount'], ['api' => false]);
 
 $router->get('/projects', [ProjectController::class, 'index']);
 $router->get('/projects/create', [ProjectController::class, 'create'], ['role' => Role::COLLABORATOR]);
@@ -59,12 +63,25 @@ $router->post('/projects/{id}/delete', [ProjectController::class, 'destroy']);
 $router->get('/projects/{id}/members', [ProjectController::class, 'members']);
 $router->post('/projects/{id}/members', [ProjectController::class, 'addMember']);
 $router->post('/projects/{id}/members/{userId}/remove', [ProjectController::class, 'removeMember']);
-$router->get('/projects/{id}/webhooks', [SettingsController::class, 'webhooks']);
-$router->post('/projects/{id}/webhooks', [SettingsController::class, 'storeWebhook']);
-$router->post('/projects/{id}/webhooks/{wid}', [SettingsController::class, 'updateWebhook']);
-$router->post('/projects/{id}/webhooks/{wid}/delete', [SettingsController::class, 'deleteWebhook']);
+$router->get('/projects/{id}/webhooks', [WebhookController::class, 'projectPage']);
 
 // ---- JSON API ----
+// Everything under /api/ is also served at /api/v1/ with bearer-token auth
+// (see Router::dispatch + Api\ApiGuard). Route options used there:
+//   scope    => override the default read (GET) / write (other) scope
+//   filtered => token-restricted callers allowed; the controller filters
+//   api      => false: never reachable with a token; 'self': authenticates itself
+$router->get('/api/me', [ProjectApiController::class, 'me'], ['filtered' => true]);
+$router->get('/api/projects', [ProjectApiController::class, 'index'], ['filtered' => true]);
+$router->post('/api/projects', [ProjectApiController::class, 'store']);
+$router->get('/api/projects/{id}', [ProjectApiController::class, 'show']);
+$router->patch('/api/projects/{id}', [ProjectApiController::class, 'update']);
+$router->delete('/api/projects/{id}', [ProjectApiController::class, 'destroy']);
+$router->post('/api/projects/{id}/archive', [ProjectApiController::class, 'archive']);
+$router->get('/api/projects/{id}/members', [ProjectApiController::class, 'members']);
+$router->post('/api/projects/{id}/members', [ProjectApiController::class, 'addMember']);
+$router->delete('/api/projects/{id}/members/{userId}', [ProjectApiController::class, 'removeMember']);
+$router->get('/api/projects/{id}/labels', [ProjectApiController::class, 'labels']);
 $router->get('/api/projects/{id}/board', [BoardController::class, 'data']);
 $router->post('/api/projects/{id}/columns', [ColumnController::class, 'store']);
 $router->patch('/api/columns/{id}', [ColumnController::class, 'update']);
@@ -72,7 +89,7 @@ $router->delete('/api/columns/{id}', [ColumnController::class, 'destroy']);
 $router->post('/api/projects/{id}/columns/reorder', [ColumnController::class, 'reorder']);
 
 $router->post('/api/projects/{id}/tasks', [TaskController::class, 'store']);
-$router->get('/api/tasks/search', [TaskController::class, 'search']);
+$router->get('/api/tasks/search', [TaskController::class, 'search'], ['filtered' => true]);
 $router->get('/api/tasks/{id}', [TaskController::class, 'show']);
 $router->patch('/api/tasks/{id}', [TaskController::class, 'update']);
 $router->delete('/api/tasks/{id}', [TaskController::class, 'destroy']);
@@ -80,17 +97,46 @@ $router->post('/api/tasks/{id}/move', [TaskController::class, 'move']);
 $router->post('/api/tasks/{id}/comments', [TaskController::class, 'comment']);
 $router->post('/api/projects/{id}/labels', [TaskController::class, 'storeLabel']);
 
-$router->get('/api/projects/{id}/contacts', [CrmController::class, 'contacts']);
-$router->post('/api/projects/{id}/contacts', [CrmController::class, 'storeContact']);
-$router->get('/api/tasks/{id}/interactions', [CrmController::class, 'interactions']);
-$router->post('/api/tasks/{id}/interactions', [CrmController::class, 'storeInteraction']);
-$router->patch('/api/interactions/{id}', [CrmController::class, 'updateInteraction']);
-$router->delete('/api/interactions/{id}', [CrmController::class, 'deleteInteraction']);
-$router->get('/api/projects/{id}/crm/metrics', [CrmController::class, 'metrics']);
+$router->get('/api/projects/{id}/properties', [PropertyController::class, 'index']);
+$router->post('/api/projects/{id}/properties', [PropertyController::class, 'store']);
+$router->post('/api/projects/{id}/properties/reorder', [PropertyController::class, 'reorder']);
+$router->patch('/api/properties/{id}', [PropertyController::class, 'update']);
+$router->delete('/api/properties/{id}', [PropertyController::class, 'destroy']);
+$router->post('/api/properties/{id}/options', [PropertyController::class, 'storeOption']);
+$router->post('/api/properties/{id}/options/reorder', [PropertyController::class, 'reorderOptions']);
+$router->patch('/api/property-options/{id}', [PropertyController::class, 'updateOption']);
+$router->delete('/api/property-options/{id}', [PropertyController::class, 'destroyOption']);
+$router->patch('/api/tasks/{id}/properties/{propertyId}', [PropertyController::class, 'setValue']);
 
-$router->post('/api/mcp-tokens', [McpTokenController::class, 'store']);
-$router->post('/api/mcp-tokens/{id}/revoke', [McpTokenController::class, 'revoke']);
-$router->get('/api/mcp-usage', [McpTokenController::class, 'usage']);
+$router->get('/api/projects/{id}/contacts', [CrmController::class, 'contacts'], ['scope' => 'crm']);
+$router->post('/api/projects/{id}/contacts', [CrmController::class, 'storeContact'], ['scope' => 'crm']);
+$router->get('/api/tasks/{id}/interactions', [CrmController::class, 'interactions'], ['scope' => 'crm']);
+$router->post('/api/tasks/{id}/interactions', [CrmController::class, 'storeInteraction'], ['scope' => 'crm']);
+$router->patch('/api/interactions/{id}', [CrmController::class, 'updateInteraction'], ['scope' => 'crm']);
+$router->delete('/api/interactions/{id}', [CrmController::class, 'deleteInteraction'], ['scope' => 'crm']);
+$router->get('/api/projects/{id}/crm/metrics', [CrmController::class, 'metrics'], ['scope' => 'crm']);
+
+// Webhook management (global = admins, project = project owner/admin).
+// Token access needs the 'admin' scope.
+$router->get('/api/webhook-events', [WebhookController::class, 'events'], ['scope' => 'admin']);
+$router->get('/api/webhooks', [WebhookController::class, 'index'], ['scope' => 'admin']);
+$router->post('/api/webhooks', [WebhookController::class, 'store'], ['scope' => 'admin']);
+$router->patch('/api/webhooks/{id}', [WebhookController::class, 'update'], ['scope' => 'admin']);
+$router->delete('/api/webhooks/{id}', [WebhookController::class, 'destroy'], ['scope' => 'admin']);
+$router->post('/api/webhooks/{id}/test', [WebhookController::class, 'test'], ['scope' => 'admin']);
+$router->post('/api/webhooks/{id}/rotate-secret', [WebhookController::class, 'rotateSecret'], ['scope' => 'admin']);
+$router->get('/api/webhooks/{id}/deliveries', [WebhookController::class, 'deliveries'], ['scope' => 'admin']);
+$router->post('/api/webhook-deliveries/{id}/redeliver', [WebhookController::class, 'redeliver'], ['scope' => 'admin']);
+
+// Token management is browser-only: a token must never mint tokens.
+$router->post('/api/mcp-tokens', [McpTokenController::class, 'store'], ['api' => false]);
+$router->post('/api/mcp-tokens/{id}/revoke', [McpTokenController::class, 'revoke'], ['api' => false]);
+$router->get('/api/mcp-usage', [McpTokenController::class, 'usage'], ['api' => false]);
+
+// OpenAPI spec + Swagger UI (public: the docs describe the API, not your data).
+$router->get('/api/openapi', [DocsController::class, 'spec'], ['guest' => true, 'api' => 'self']);
+$router->get('/api/openapi.json', [DocsController::class, 'spec'], ['guest' => true, 'api' => 'self']); // alias (PHP's dev server 404s dotted paths)
+$router->get('/api/docs', [DocsController::class, 'ui'], ['guest' => true]);
 
 // ---- Admin ----
 $router->group(['prefix' => '/admin', 'role' => Role::ADMIN], function ($r) {
@@ -107,13 +153,8 @@ $router->group(['prefix' => '/admin', 'role' => Role::ADMIN], function ($r) {
     $r->post('/settings/smtp', [SettingsController::class, 'saveSmtp']);
     $r->post('/settings/smtp/test', [SettingsController::class, 'testSmtp']);
 
-    $r->get('/settings/webhooks', [SettingsController::class, 'webhooks']);
-    $r->post('/settings/webhooks', [SettingsController::class, 'storeWebhook']);
-    $r->post('/settings/webhooks/{id}', [SettingsController::class, 'updateWebhook']);
-    $r->post('/settings/webhooks/{id}/delete', [SettingsController::class, 'deleteWebhook']);
-    $r->post('/settings/webhooks/{id}/test', [SettingsController::class, 'testWebhook']);
-    $r->get('/settings/webhooks/{id}/deliveries', [SettingsController::class, 'deliveries']);
-    $r->post('/deliveries/{id}/redeliver', [SettingsController::class, 'redeliver']);
+    $r->get('/settings/webhooks', [WebhookController::class, 'adminPage']);
+    $r->post('/settings/webhooks/options', [WebhookController::class, 'saveOptions']);
 
     $r->get('/settings/mcp', [SettingsController::class, 'mcp']);
     $r->post('/settings/mcp', [SettingsController::class, 'saveMcp']);
@@ -126,4 +167,7 @@ $router->group(['prefix' => '/admin', 'role' => Role::ADMIN], function ($r) {
 // ---- MCP server (§17): stateless, HTTPS-only, CSRF-exempt, bearer auth ----
 $router->post('/mcp', [McpController::class, 'handle'], ['guest' => true, 'csrf' => false]);
 $router->get('/mcp', [McpController::class, 'methodNotAllowed'], ['guest' => true, 'csrf' => false]);
+// The same endpoint under the versioned API prefix (served at /api/v1/mcp).
+$router->post('/api/mcp', [McpController::class, 'handle'], ['guest' => true, 'csrf' => false, 'api' => 'self']);
+$router->get('/api/mcp', [McpController::class, 'methodNotAllowed'], ['guest' => true, 'csrf' => false, 'api' => 'self']);
 $router->delete('/mcp', [McpController::class, 'methodNotAllowed'], ['guest' => true, 'csrf' => false]);

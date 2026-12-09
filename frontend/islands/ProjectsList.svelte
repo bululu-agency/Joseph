@@ -1,6 +1,7 @@
 <script>
   import Icon from '../components/ui/Icon.svelte';
   import { buildUrl } from '../lib/url.js';
+  import { t } from '../lib/i18n.js';
 
   let { rows: initialRows = [], canCreate = false } = $props();
 
@@ -9,9 +10,9 @@
   let openMenu = $state(null);
 
   const filters = [
-    { id: 'all', label: 'All' },
-    { id: 'kanban', label: 'Task boards' },
-    { id: 'crm', label: 'CRM' },
+    { id: 'all', label: t('js.projects.filter_all') },
+    { id: 'kanban', label: t('js.projects.filter_tasks') },
+    { id: 'crm', label: t('js.projects.filter_crm') },
   ];
 
   const rows = $derived(
@@ -21,10 +22,10 @@
     )
   );
   const isEmpty = $derived(rows.length === 0);
-  const emptyTitle = $derived(filter === 'crm' && !q ? 'No CRM pipelines yet' : 'No projects match');
+  const emptyTitle = $derived(filter === 'crm' && !q ? t('js.projects.empty_crm') : t('js.projects.empty_match'));
 
   function typeLabel(type) {
-    return type === 'crm' ? 'CRM pipeline' : 'Task board';
+    return type === 'crm' ? t('js.projects.type_crm') : t('js.projects.type_task');
   }
 
   function csrfToken() {
@@ -35,40 +36,40 @@
 <main class="projects-page">
   <header class="projects-page__header">
     <div>
-      <h1 class="projects-page__title">Projects</h1>
-      <p class="projects-page__sub">Task boards and CRM pipelines your team works in.</p>
+      <h1 class="projects-page__title">{t('js.projects.title')}</h1>
+      <p class="projects-page__sub">{t('js.projects.subtitle')}</p>
     </div>
     {#if canCreate}
       <a href={buildUrl('/projects/create')} class="btn btn--primary">
-        <Icon name="plus" size={16} strokeWidth={2} /> New project
+        <Icon name="plus" size={16} strokeWidth={2} /> {t('js.projects.new')}
       </a>
     {/if}
   </header>
 
   <div class="projects-page__toolbar">
-    <div role="group" aria-label="Filter by type" class="segmented">
+    <div role="group" aria-label={t('js.projects.filter_by_type')} class="segmented">
       {#each filters as f}
         <button type="button" class="segmented__btn" class:segmented__btn--active={filter === f.id} onclick={() => (filter = f.id)}>{f.label}</button>
       {/each}
     </div>
     <div class="search-box">
       <Icon name="search" size={16} class="search-box__icon" />
-      <label for="proj-search" class="sr-only">Search projects</label>
-      <input id="proj-search" type="search" placeholder="Search projects" bind:value={q} class="input" style="height:42px;padding-left:36px" />
+      <label for="proj-search" class="sr-only">{t('js.projects.search')}</label>
+      <input id="proj-search" type="search" placeholder={t('js.projects.search')} bind:value={q} class="input" style="height:42px;padding-left:36px" />
     </div>
   </div>
 
   {#if isEmpty}
     <div class="empty-state">
       <span class="empty-state__title">{emptyTitle}</span>
-      <span class="empty-state__hint">Create one to start tracking work or deals.</span>
-      {#if canCreate}<a href={buildUrl('/projects/create')} class="btn btn--default" style="margin-top:6px">New project</a>{/if}
+      <span class="empty-state__hint">{t('js.projects.empty_hint')}</span>
+      {#if canCreate}<a href={buildUrl('/projects/create')} class="btn btn--default" style="margin-top:6px">{t('js.projects.new')}</a>{/if}
     </div>
   {:else}
     <!-- Desktop table -->
     <div class="card-surface desktop-table">
       <div class="desktop-table__head">
-        <span>Project</span><span>Type</span><span>Tasks</span><span>Members</span><span style="text-align:right">Actions</span>
+        <span>{t('js.projects.col_project')}</span><span>{t('js.projects.col_type')}</span><span>{t('js.projects.col_tasks')}</span><span>{t('js.projects.col_members')}</span><span style="text-align:right">{t('js.projects.col_actions')}</span>
       </div>
       {#each rows as p (p.id)}
         <div class="desktop-table__row">
@@ -76,7 +77,7 @@
             <span class="tile" style="width:36px;height:36px">{p.initial}</span>
             <span style="display:flex;flex-direction:column;gap:2px;min-width:0">
               <span style="font-weight:600;font-size:15px">{p.name}</span>
-              <span style="font-size:13px;color:var(--text-muted)">{p.description || 'No description'}</span>
+              <span style="font-size:13px;color:var(--text-muted)">{p.description || t('js.projects.no_description')}</span>
             </span>
           </a>
           <span class="chip"><Icon name="kanban" size={14} strokeWidth={1.8} />{typeLabel(p.type)}</span>
@@ -84,9 +85,10 @@
           <span style="font-family:var(--font-mono);color:var(--text-strong)">{p.memberCount}</span>
           <div style="display:flex;justify-content:flex-end;gap:4px;position:relative">
             {#if p.canManage}
-              <a href={buildUrl(`/projects/${p.id}/members`)} class="btn btn--ghost btn--sm">Members</a>
-              <a href={buildUrl(`/projects/${p.id}/edit`)} class="btn btn--ghost btn--sm">Edit</a>
-              <button type="button" class="iconbtn" aria-label={`More actions for ${p.name}`} onclick={() => (openMenu = openMenu === p.id ? null : p.id)}>
+              <a href={buildUrl(`/projects/${p.id}/members`)} class="btn btn--ghost btn--sm">{t('js.projects.members')}</a>
+              <a href={buildUrl(`/projects/${p.id}/webhooks`)} class="btn btn--ghost btn--sm">{t('js.projects.webhooks')}</a>
+              <a href={buildUrl(`/projects/${p.id}/edit`)} class="btn btn--ghost btn--sm">{t('js.projects.edit')}</a>
+              <button type="button" class="iconbtn" data-menu-toggle aria-label={t('js.projects.more_actions', { name: p.name })} onclick={() => (openMenu = openMenu === p.id ? null : p.id)}>
                 <Icon name="more-horizontal" size={18} strokeWidth={2} />
               </button>
               {#if openMenu === p.id}
@@ -94,16 +96,16 @@
                   <form method="post" action={buildUrl(`/projects/${p.id}/archive`)}>
                     <input type="hidden" name="_token" value={csrfToken()} />
                     {#if p.isArchived}<input type="hidden" name="unarchive" value="1" />{/if}
-                    <button type="submit" class="action-menu__item">{p.isArchived ? 'Unarchive' : 'Archive'}</button>
+                    <button type="submit" class="action-menu__item">{p.isArchived ? t('js.projects.unarchive') : t('js.projects.archive')}</button>
                   </form>
-                  <form method="post" action={buildUrl(`/projects/${p.id}/delete`)} onsubmit={(e) => { if (!confirm(`Delete "${p.name}"? This cannot be undone.`)) e.preventDefault(); }}>
+                  <form method="post" action={buildUrl(`/projects/${p.id}/delete`)} onsubmit={(e) => { if (!confirm(t('js.projects.confirm_delete', { name: p.name }))) e.preventDefault(); }}>
                     <input type="hidden" name="_token" value={csrfToken()} />
-                    <button type="submit" class="action-menu__item action-menu__item--danger">Delete</button>
+                    <button type="submit" class="action-menu__item action-menu__item--danger">{t('js.projects.delete')}</button>
                   </form>
                 </div>
               {/if}
             {:else}
-              <a href={buildUrl(`/projects/${p.id}`)} class="btn btn--ghost btn--sm">Open</a>
+              <a href={buildUrl(`/projects/${p.id}`)} class="btn btn--ghost btn--sm">{t('js.projects.open')}</a>
             {/if}
           </div>
         </div>
@@ -118,14 +120,15 @@
             <span class="tile" style="width:42px;height:42px;font-size:16px">{p.initial}</span>
             <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
               <span style="font-weight:600;font-size:16px">{p.name}</span>
-              <span style="font-size:13px;color:var(--text-muted)">{typeLabel(p.type)} · {p.taskCount} {p.taskCount === 1 ? 'task' : 'tasks'}</span>
+              <span style="font-size:13px;color:var(--text-muted)">{typeLabel(p.type)} · {t('js.projects.task_count', { count: p.taskCount })}</span>
             </span>
             <Icon name="chevron-right" size={18} />
           </a>
           {#if p.canManage}
             <div class="mobile-card__actions">
-              <a href={buildUrl(`/projects/${p.id}/members`)}><Icon name="users" size={16} strokeWidth={1.8} />Members</a>
-              <a href={buildUrl(`/projects/${p.id}/edit`)}><Icon name="pencil" size={16} strokeWidth={1.8} />Edit</a>
+              <a href={buildUrl(`/projects/${p.id}/members`)}><Icon name="users" size={16} strokeWidth={1.8} />{t('js.projects.members')}</a>
+              <a href={buildUrl(`/projects/${p.id}/webhooks`)}><Icon name="bell" size={16} strokeWidth={1.8} />{t('js.projects.webhooks')}</a>
+              <a href={buildUrl(`/projects/${p.id}/edit`)}><Icon name="pencil" size={16} strokeWidth={1.8} />{t('js.projects.edit')}</a>
             </div>
           {/if}
         </div>
@@ -134,7 +137,7 @@
   {/if}
 </main>
 
-<svelte:window onclick={(e) => { if (!e.target.closest('.action-menu, [aria-label^="More actions"]')) openMenu = null; }} />
+<svelte:window onclick={(e) => { if (!e.target.closest('.action-menu, [data-menu-toggle]')) openMenu = null; }} />
 
 <style>
   .projects-page { display: flex; flex-direction: column; gap: 28px; }

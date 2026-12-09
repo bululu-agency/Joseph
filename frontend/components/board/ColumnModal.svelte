@@ -1,6 +1,7 @@
 <script>
   import Modal from '../ui/Modal.svelte';
   import ColorPicker from '../ui/ColorPicker.svelte';
+  import { t } from '../../lib/i18n.js';
 
   let { column = null, isCrm = false, onSave, onDelete, onClose } = $props();
 
@@ -23,48 +24,48 @@
   }
 </script>
 
-<Modal title={column ? 'Edit column' : 'New column'} {onClose}>
+<Modal title={column ? t('js.column.edit_title') : t('js.column.new_title')} {onClose}>
   <div class="field">
-    <label for="col-name" class="field-label">Name</label>
+    <label for="col-name" class="field-label">{t('js.column.name')}</label>
     <input id="col-name" type="text" class="input" bind:value={name} />
   </div>
   <div class="field">
-    <span class="field-label">Color</span>
+    <span class="field-label">{t('js.column.color')}</span>
     <ColorPicker value={color} onChange={(c) => (color = c)} />
   </div>
   <div class="field-row">
     <div class="field">
-      <label for="col-wip" class="field-label">WIP limit</label>
-      <input id="col-wip" type="number" min="1" placeholder="None" class="input" bind:value={wipLimit} />
+      <label for="col-wip" class="field-label">{t('js.column.wip_limit')}</label>
+      <input id="col-wip" type="number" min="1" placeholder={t('js.column.none')} class="input" bind:value={wipLimit} />
     </div>
     <div class="field">
-      <label for="col-wip-mode" class="field-label">WIP mode</label>
+      <label for="col-wip-mode" class="field-label">{t('js.column.wip_mode')}</label>
       <select id="col-wip-mode" class="input" bind:value={wipMode}>
-        <option value="soft">Soft (warn only)</option>
-        <option value="hard">Hard (block moves)</option>
+        <option value="soft">{t('js.column.wip_soft')}</option>
+        <option value="hard">{t('js.column.wip_hard')}</option>
       </select>
     </div>
   </div>
   <label class="checkbox-row">
-    <input type="checkbox" bind:checked={isDone} /> Marks tasks as done
+    <input type="checkbox" bind:checked={isDone} /> {t('js.column.marks_done')}
   </label>
   {#if isCrm}
     <div class="field">
-      <label for="col-crm-stage" class="field-label">CRM stage</label>
+      <label for="col-crm-stage" class="field-label">{t('js.column.crm_stage')}</label>
       <select id="col-crm-stage" class="input" bind:value={crmStage}>
-        <option value="open">Open</option>
-        <option value="won">Won</option>
-        <option value="lost">Lost</option>
+        <option value="open">{t('js.column.stage_open')}</option>
+        <option value="won">{t('js.column.stage_won')}</option>
+        <option value="lost">{t('js.column.stage_lost')}</option>
       </select>
     </div>
   {/if}
   <div class="modal-actions">
     {#if column}
-      <button type="button" class="btn btn--default" style="color:var(--danger);border-color:var(--danger-bg)" onclick={() => onDelete(column)}>Delete</button>
+      <button type="button" class="btn btn--default" style="color:var(--danger);border-color:var(--danger-bg)" onclick={() => onDelete(column)}>{t('js.common.delete')}</button>
     {/if}
     <span style="flex:1"></span>
-    <button type="button" class="btn btn--ghost" onclick={onClose}>Cancel</button>
-    <button type="button" class="btn btn--primary" onclick={submit}>Save</button>
+    <button type="button" class="btn btn--ghost" onclick={onClose}>{t('js.common.cancel')}</button>
+    <button type="button" class="btn btn--primary" onclick={submit}>{t('js.common.save')}</button>
   </div>
 </Modal>
 

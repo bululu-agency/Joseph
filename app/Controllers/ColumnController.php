@@ -24,7 +24,7 @@ final class ColumnController extends Controller
         ]);
 
         if ($v->fails()) {
-            return $this->jsonError('Validation failed', 422, $v->errors());
+            return $this->jsonError(t('validation.failed'), 422, $v->errors());
         }
 
         $column = $this->app->columns->create($projectId, $v->validated());
@@ -47,7 +47,7 @@ final class ColumnController extends Controller
         ]);
 
         if ($v->fails()) {
-            return $this->jsonError('Validation failed', 422, $v->errors());
+            return $this->jsonError(t('validation.failed'), 422, $v->errors());
         }
 
         $updated = $this->app->columns->update($id, $this->request->all());

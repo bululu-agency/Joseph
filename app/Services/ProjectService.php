@@ -58,7 +58,7 @@ final class ProjectService
     {
         $project = $this->db->fetchOne('SELECT * FROM ' . $this->db->table('projects') . ' WHERE id = :id', ['id' => $id]);
         if ($project === null) {
-            throw new HttpException(404, 'Project not found');
+            throw new HttpException(404, t('projects.not_found'));
         }
         return $project;
     }
@@ -82,23 +82,45 @@ final class ProjectService
         );
     }
 
+    /**
+     * IDs of the projects this user may see, narrowed to the API token's
+     * project restriction when one is given.
+     *
+     * @return list<int>
+     */
+    public function visibleIds(array $user, ?\Joseph\Mcp\McpContext $token = null): array
+    {
+        $ids = array_map(static fn ($p) => (int) $p['id'], $this->listForUser($user, true));
+        if ($token !== null && $token->allowedProjectIds !== null) {
+            $ids = array_values(array_intersect($ids, array_map('intval', $token->allowedProjectIds)));
+        }
+        return $ids;
+    }
+
     public function update(int $id, array $fields): array
     {
         $allowed = array_intersect_key($fields, array_flip(['name', 'description', 'color', 'currency']));
         if ($allowed !== []) {
             $this->db->update('projects', $allowed, 'id = :id', ['id' => $id]);
         }
-        return $this->find($id);
+        $project = $this->find($id);
+        if ($allowed !== []) {
+            $this->events->emit('project.updated', ['project' => $project]);
+        }
+        return $project;
     }
 
     public function archive(int $id, bool $archived = true): void
     {
         $this->db->update('projects', ['is_archived' => $archived ? 1 : 0], 'id = :id', ['id' => $id]);
+        $this->events->emit($archived ? 'project.archived' : 'project.unarchived', ['project' => $this->find($id)]);
     }
 
     public function delete(int $id): void
     {
+        $project = $this->find($id);
         $this->db->delete('projects', 'id = :id', ['id' => $id]);
+        $this->events->emit('project.deleted', ['project' => $project]);
     }
 
     public function members(int $projectId): array

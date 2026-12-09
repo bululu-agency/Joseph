@@ -1,18 +1,32 @@
 name: Release
 
+# Builds the installable zip and attaches it to the GitHub Release once the
+# release is published. Create the release from the GitHub UI (or `gh release
+# create vX.Y.Z`). To re-attach a zip to an existing release, run this workflow
+# manually and give it the tag.
 on:
-  push:
-    tags:
-      - 'v*'
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to build and attach the zip to (for example v1.0.0)
+        required: true
 
 permissions:
   contents: write
 
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
 jobs:
-  release:
+  package:
+    name: Build and attach zip
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
 
       - uses: actions/setup-node@v4
         with:
@@ -25,15 +39,19 @@ jobs:
           extensions: pdo_mysql, mbstring, json, openssl, ctype, filter
 
       - name: Lint PHP
-        run: find app database public cli -name '*.php' -print0 | xargs -0 -n1 php -l
+        run: find app database public cli lang views -name '*.php' -print0 | xargs -0 -n1 php -l
 
-      - name: Install and build frontend
+      - name: Check translations
+        run: php cli/check-i18n.php
+
+      - name: Build frontend
         run: |
           npm ci
           npm run build
+          test -f public/assets/build/.vite/manifest.json
 
       - name: Stamp version
-        run: echo "${GITHUB_REF_NAME#v}" > VERSION
+        run: echo "${TAG#v}" > VERSION
 
       - name: Stage release tree
         run: |
@@ -45,13 +63,17 @@ jobs:
       - name: Package zip
         run: |
           cd dist
-          zip -r "joseph-${GITHUB_REF_NAME}.zip" joseph
-          sha256sum "joseph-${GITHUB_REF_NAME}.zip" > "joseph-${GITHUB_REF_NAME}.zip.sha256"
+          zip -qr "joseph-${TAG}.zip" joseph
+          sha256sum "joseph-${TAG}.zip" > "joseph-${TAG}.zip.sha256"
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$TAG" "dist/joseph-${TAG}.zip" "dist/joseph-${TAG}.zip.sha256" --clobber --repo "$GITHUB_REPOSITORY"
+
+      - name: Keep a copy as a workflow artifact
+        uses: actions/upload-artifact@v4
         with:
-          generate_release_notes: true
-          files: |
-            dist/joseph-${{ github.ref_name }}.zip
-            dist/joseph-${{ github.ref_name }}.zip.sha256
+          name: joseph-${{ env.TAG }}
+          path: dist/joseph-${{ env.TAG }}.zip

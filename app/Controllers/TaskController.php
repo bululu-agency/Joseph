@@ -31,7 +31,7 @@ final class TaskController extends Controller
         ]);
 
         if ($v->fails()) {
-            return $this->jsonError('Validation failed', 422, $v->errors());
+            return $this->jsonError(t('validation.failed'), 422, $v->errors());
         }
 
         $data = $v->validated();
@@ -62,11 +62,25 @@ final class TaskController extends Controller
         $project = $this->app->projects->find((int) $task['project_id']);
         $interactions = $project['type'] === 'crm' ? $this->app->crm->interactions($id) : [];
 
+        $properties = $this->app->properties->listForProject((int) $task['project_id']);
+        $values = $this->app->properties->valuesForTask($properties, $id);
+
+        $formatted = $this->formatTask($task);
+        if ($task['crm_contact_id'] !== null) {
+            $contact = $this->app->db->fetchOne(
+                'SELECT id, name, company FROM ' . $this->app->db->table('crm_contacts') . ' WHERE id = :id',
+                ['id' => (int) $task['crm_contact_id']]
+            );
+            $formatted['crm_contact'] = $contact !== null ? ['id' => (int) $contact['id'], 'name' => $contact['name'], 'company' => $contact['company']] : null;
+        }
+
         return $this->json([
-            'task' => $this->formatTask($task),
+            'task' => $formatted,
             'comments' => $comments,
             'activity' => $activity,
             'interactions' => $interactions,
+            'properties' => $properties,
+            'values' => $values,
         ]);
     }
 
@@ -125,7 +139,7 @@ final class TaskController extends Controller
 
         $body = trim((string) $this->request->input('body', ''));
         if ($body === '') {
-            return $this->jsonError('Comment cannot be empty', 422);
+            return $this->jsonError(t('tasks.comment_empty'), 422);
         }
 
         $comment = $this->app->tasks->addComment($id, $this->userId(), $body);
@@ -140,7 +154,7 @@ final class TaskController extends Controller
         $name = trim((string) $this->request->input('name', ''));
         $color = (string) $this->request->input('color', '#6B7280');
         if ($name === '') {
-            return $this->jsonError('Label name is required', 422);
+            return $this->jsonError(t('tasks.label_required'), 422);
         }
 
         $labelId = $this->app->db->insert('labels', [
@@ -160,6 +174,7 @@ final class TaskController extends Controller
         if (!empty($filters['project_id'])) {
             $this->app->gate->authorize($this->app->gate->canViewProject((int) $filters['project_id']));
         }
+        $filters['project_ids'] = $this->app->projects->visibleIds($this->app->auth->user(), $this->app->apiContext);
         $tasks = $this->app->tasks->search($filters);
         return $this->json(['tasks' => array_map($this->formatTask(...), $tasks)]);
     }

@@ -8,6 +8,7 @@ use Joseph\Auth\Auth;
 use Joseph\Auth\Gate;
 use Joseph\Core\Config;
 use Joseph\Core\Database;
+use Joseph\Core\I18n;
 use Joseph\Core\Logger;
 use Joseph\Core\Request;
 use Joseph\Core\Response;
@@ -26,6 +27,7 @@ use Joseph\Services\ColumnService;
 use Joseph\Services\BoardService;
 use Joseph\Services\TaskService;
 use Joseph\Services\CrmService;
+use Joseph\Services\PropertyService;
 use Joseph\Models\Model;
 
 /**
@@ -52,7 +54,11 @@ final class App
     public readonly BoardService $board;
     public readonly TaskService $tasks;
     public readonly CrmService $crm;
+    public readonly PropertyService $properties;
     public readonly Router $router;
+
+    /** Set by ApiGuard when the request was authenticated by an API token. */
+    public ?\Joseph\Mcp\McpContext $apiContext = null;
     public readonly string $viewsDir;
     public readonly string $storageDir;
     public readonly string $baseDir;
@@ -83,6 +89,7 @@ final class App
 
         $this->settings = new SettingsService($this->db, (string) Config::get('app.key', ''));
         $this->http = new HttpClient();
+        $this->http->setAllowPrivate((bool) $this->settings->get('webhooks.allow_private', false));
         $this->mailer = new Mailer($this->settings, $this->logger);
         $this->webhooks = new WebhookDispatcher($this->db, $this->settings, $this->http, $this->logger);
         $this->notifications = new NotificationService($this->db, $this->settings, $this->mailer, $this->view, $this->logger, $this);
@@ -94,12 +101,14 @@ final class App
         $this->events->on('comment.added', [$this->notifications, 'onCommentAdded']);
 
         $this->projects = new ProjectService($this->db, $this->events);
-        $this->columns = new ColumnService($this->db);
+        $this->columns = new ColumnService($this->db, $this->events);
         $this->crm = new CrmService($this->db, $this->events);
-        $this->board = new BoardService($this->db, $this->columns, $this->crm);
+        $this->properties = new PropertyService($this->db);
+        $this->board = new BoardService($this->db, $this->columns, $this->crm, $this->properties);
         $this->tasks = new TaskService($this->db, $this->columns, $this->events);
 
         Model::boot($this->db);
+        I18n::boot($this->baseDir . '/lang');
 
         $this->router = new Router();
         $router = $this->router; // in scope for routes.php, which registers routes on it
@@ -114,6 +123,8 @@ final class App
     public function run(): void
     {
         $request = Request::fromGlobals();
+        $this->auth->boot();
+        I18n::set(I18n::detect($request, $this->auth->user()));
         $response = $this->router->dispatch($request, $this);
         $response->send();
 
@@ -165,6 +176,39 @@ final class App
                 $this->logger->exception($e);
             }
         }
+    }
+
+    /**
+     * Props for the ApiTokens island, shared by the profile page (own
+     * tokens) and the admin page (everyone's tokens).
+     */
+    public function apiTokenIsland(array $me, bool $asAdminList, ?bool $canCreate = null): array
+    {
+        $service = new Services\ApiTokenService($this->db, $this->projects);
+        $admin = $this->gate->isAdmin();
+        $projects = array_map(
+            static fn ($p) => ['id' => (int) $p['id'], 'name' => $p['name'], 'type' => $p['type']],
+            $this->projects->listForUser($me)
+        );
+        $users = $admin
+            ? array_map(static fn ($u) => ['id' => (int) $u['id'], 'name' => $u['name']], $this->db->fetchAll('SELECT id, name FROM ' . $this->db->table('users') . ' WHERE is_active = 1 ORDER BY name'))
+            : [];
+
+        return [
+            'tokens' => $service->list($asAdminList && $admin ? null : (int) $me['id']),
+            'canCreate' => $canCreate ?? $admin,
+            'isAdmin' => $admin,
+            'meId' => (int) $me['id'],
+            'users' => $users,
+            'projects' => $projects,
+            'scopes' => Services\ApiTokenService::SCOPES,
+            'maxDays' => (int) $this->settings->get('mcp.max_token_days', 365),
+            'endpoints' => [
+                'api' => url('/api/v1'),
+                'mcp' => url('/api/v1/mcp'),
+                'docs' => url('/api/docs'),
+            ],
+        ];
     }
 
     private function registerErrorHandlers(): void

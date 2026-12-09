@@ -12,15 +12,20 @@ use Joseph\Core\HttpException;
  */
 final class ColumnService
 {
-    public function __construct(private Database $db)
+    public function __construct(private Database $db, private ?EventBus $events = null)
     {
+    }
+
+    private function emit(string $event, int $projectId, array $column): void
+    {
+        $this->events?->emit($event, ['project' => ['id' => $projectId], 'data' => ['column' => $column]]);
     }
 
     public function find(int $id): array
     {
         $column = $this->db->fetchOne('SELECT * FROM ' . $this->db->table('columns') . ' WHERE id = :id', ['id' => $id]);
         if ($column === null) {
-            throw new HttpException(404, 'Column not found');
+            throw new HttpException(404, t('columns.not_found'));
         }
         return $column;
     }
@@ -59,7 +64,9 @@ final class ColumnService
             'created_at' => date('Y-m-d H:i:s'),
         ]);
 
-        return $this->find($id);
+        $column = $this->find($id);
+        $this->emit('column.created', $projectId, $column);
+        return $column;
     }
 
     public function update(int $id, array $data): array
@@ -71,7 +78,11 @@ final class ColumnService
         if ($allowed !== []) {
             $this->db->update('columns', $allowed, 'id = :id', ['id' => $id]);
         }
-        return $this->find($id);
+        $column = $this->find($id);
+        if ($allowed !== []) {
+            $this->emit('column.updated', (int) $column['project_id'], $column);
+        }
+        return $column;
     }
 
     public function reorder(int $projectId, array $orderedIds): void
@@ -101,12 +112,12 @@ final class ColumnService
             ['pid' => $column['project_id']]
         );
         if ($remaining <= 1) {
-            throw new HttpException(422, 'A project must keep at least one column.');
+            throw new HttpException(422, t('columns.keep_one'));
         }
 
         if ($taskCount > 0) {
             if ($moveTasksToColumnId === null) {
-                throw new HttpException(422, 'Column is not empty. Choose a column to move its tasks to.');
+                throw new HttpException(422, t('columns.not_empty'));
             }
             $maxPos = (int) $this->db->fetchColumn(
                 'SELECT COALESCE(MAX(position), 0) FROM ' . $this->db->table('tasks') . ' WHERE column_id = :id',
@@ -119,6 +130,7 @@ final class ColumnService
         }
 
         $this->db->delete('columns', 'id = :id', ['id' => $id]);
+        $this->emit('column.deleted', (int) $column['project_id'], $column);
     }
 
     public function wipState(int $count, ?int $limit): string

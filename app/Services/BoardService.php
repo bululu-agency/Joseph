@@ -14,15 +14,19 @@ use Joseph\Core\HttpException;
  */
 final class BoardService
 {
-    public function __construct(private Database $db, private ColumnService $columns, private CrmService $crm)
-    {
+    public function __construct(
+        private Database $db,
+        private ColumnService $columns,
+        private CrmService $crm,
+        private PropertyService $properties
+    ) {
     }
 
     public function load(int $projectId, array $permissions): array
     {
         $project = $this->db->fetchOne('SELECT * FROM ' . $this->db->table('projects') . ' WHERE id = :id', ['id' => $projectId]);
         if ($project === null) {
-            throw new HttpException(404, 'Project not found');
+            throw new HttpException(404, t('projects.not_found'));
         }
 
         $members = $this->db->fetchAll(
@@ -52,6 +56,8 @@ final class BoardService
         $taskIds = array_column($tasks, 'id');
         $labelsByTask = $this->labelIdsByTask($taskIds);
         $commentCounts = $this->commentCountsByTask($taskIds);
+        $properties = $this->properties->listForProject($projectId);
+        $propertyValuesByTask = $this->properties->valuesForTasks($properties, $taskIds);
         $today = date('Y-m-d');
 
         $formattedTasks = [];
@@ -73,6 +79,7 @@ final class BoardService
                 'probability' => $t['probability'] !== null ? (int) $t['probability'] : null,
                 'expected_close' => $t['expected_close'],
                 'crm_contact' => $t['crm_contact_id'] !== null ? ['id' => (int) $t['crm_contact_id'], 'name' => $t['crm_contact_name']] : null,
+                'properties' => $propertyValuesByTask[(int) $t['id']] ?? [],
             ];
         }
 
@@ -91,6 +98,7 @@ final class BoardService
             'members' => $members,
             'labels' => $labels,
             'columns' => $columns,
+            'properties' => $properties,
             'tasks' => $formattedTasks,
         ];
 

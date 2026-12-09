@@ -35,8 +35,8 @@ final class SearchTasks extends Tool
         if (!empty($args['project_id'])) {
             $this->requireProjectAccess($ctx, (int) $args['project_id']);
         }
+        $args['project_ids'] = $this->app->projects->visibleIds($ctx->user, $ctx);
         $tasks = $this->app->tasks->search($args);
-        $tasks = array_values(array_filter($tasks, fn ($t) => $ctx->canAccessProject((int) $t['project_id'])));
         return $this->textResult(sprintf('%d task(s) matched.', count($tasks)), ['tasks' => $tasks]);
     }
 }

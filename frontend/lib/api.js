@@ -1,4 +1,5 @@
 import { buildUrl } from './url.js';
+import { t } from './i18n.js';
 
 function csrfToken() {
   return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
@@ -18,18 +19,18 @@ async function request(method, path, body) {
 
   if (res.status === 401) {
     window.location.href = buildUrl('/login');
-    throw { status: 401, error: 'Authentication required' };
+    throw { status: 401, error: t('js.api.auth_required') };
   }
 
   let json;
   try {
     json = await res.json();
   } catch {
-    throw { status: res.status, error: 'Unexpected server response' };
+    throw { status: res.status, error: t('js.api.unexpected') };
   }
 
   if (!json.ok) {
-    throw { status: res.status, error: json.error || 'Request failed', fields: json.fields };
+    throw { status: res.status, error: json.error || t('js.api.request_failed'), fields: json.fields };
   }
 
   return json.data;

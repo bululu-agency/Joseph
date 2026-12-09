@@ -141,3 +141,18 @@ if (!function_exists('initials')) {
         return mb_strtoupper($first . $last);
     }
 }
+
+if (!function_exists('t')) {
+    /** Translate a key for the current user's language. See Joseph\Core\I18n. */
+    function t(string $key, array $params = []): string
+    {
+        return \Joseph\Core\I18n::t($key, $params);
+    }
+}
+
+if (!function_exists('locale')) {
+    function locale(): string
+    {
+        return \Joseph\Core\I18n::locale();
+    }
+}

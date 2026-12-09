@@ -15,3 +15,9 @@ vite.config.js
 .releaseignore
 .gitignore
 .dev/
+.env
+.env.example
+docker-compose.yml
+docker/
+joseph-logo.webp
+Joseph redesign.html

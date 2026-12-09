@@ -6,6 +6,7 @@ namespace Joseph\Services;
 
 use Joseph\App;
 use Joseph\Core\Database;
+use Joseph\Core\I18n;
 use Joseph\Core\Logger;
 use Joseph\Core\View;
 
@@ -41,10 +42,13 @@ final class NotificationService
             'task.assigned',
             (int) $task['id'],
             (int) $payload['project']['id'],
-            sprintf('%s assigned you to "%s"', $payload['actor']['name'] ?? 'Someone', $task['title']),
+            static fn (): string => t('notifications.task_assigned', [
+                'actor' => $payload['actor']['name'] ?? t('notifications.someone'),
+                'task' => $task['title'],
+            ]),
             'task-assigned',
             [
-                'actor_name' => $payload['actor']['name'] ?? 'Someone',
+                'actor_name' => $payload['actor']['name'] ?? null,
                 'task_title' => $task['title'],
                 'project_name' => $payload['project']['name'] ?? '',
                 'column_name' => $payload['column']['name'] ?? '',
@@ -68,10 +72,13 @@ final class NotificationService
                 'task.moved',
                 (int) $task['id'],
                 (int) $payload['project']['id'],
-                sprintf('"%s" moved to %s', $task['title'], $payload['to_column']['name'] ?? ''),
+                static fn (): string => t('notifications.task_moved', [
+                    'task' => $task['title'],
+                    'column' => $payload['to_column']['name'] ?? '',
+                ]),
                 'task-moved',
                 [
-                    'actor_name' => $payload['actor']['name'] ?? 'Someone',
+                    'actor_name' => $payload['actor']['name'] ?? null,
                     'task_title' => $task['title'],
                     'project_name' => $payload['project']['name'] ?? '',
                     'from_column' => $payload['from_column']['name'] ?? '',
@@ -96,10 +103,13 @@ final class NotificationService
                 'comment.added',
                 (int) $task['id'],
                 (int) $payload['project']['id'],
-                sprintf('%s commented on "%s"', $payload['actor']['name'] ?? 'Someone', $task['title']),
+                static fn (): string => t('notifications.comment_added', [
+                    'actor' => $payload['actor']['name'] ?? t('notifications.someone'),
+                    'task' => $task['title'],
+                ]),
                 'comment-added',
                 [
-                    'actor_name' => $payload['actor']['name'] ?? 'Someone',
+                    'actor_name' => $payload['actor']['name'] ?? null,
                     'task_title' => $task['title'],
                     'comment_excerpt' => mb_substr((string) ($payload['comment']['body'] ?? ''), 0, 200),
                     'task_url' => $this->taskUrl((int) $payload['project']['id'], (int) $task['id']),
@@ -115,7 +125,7 @@ final class NotificationService
         string $type,
         int $taskId,
         int $projectId,
-        string $message,
+        callable $message,
         string $emailView,
         array $emailVars,
         string $toggleKey
@@ -129,6 +139,10 @@ final class NotificationService
             return;
         }
 
+        // Rows are written once, so translate now, in the recipient's language.
+        $locale = (string) ($user['locale'] ?? '') ?: I18n::DEFAULT;
+        $text = (string) I18n::with($locale, $message);
+
         $emailEnabled = (bool) $this->settings->get($toggleKey, true) && (bool) $user['notify_email'] && $this->mailer->isConfigured();
 
         $notificationId = $this->db->insert('notifications', [
@@ -136,7 +150,7 @@ final class NotificationService
             'type' => $type,
             'task_id' => $taskId,
             'project_id' => $projectId,
-            'message' => $message,
+            'message' => $text,
             'is_read' => 0,
             'email_status' => $emailEnabled ? 'pending' : 'skipped',
             'created_at' => date('Y-m-d H:i:s'),
@@ -146,10 +160,12 @@ final class NotificationService
             return;
         }
 
-        $this->app->defer(function () use ($notificationId, $user, $emailView, $emailVars, $message) {
-            $html = $this->view->partial('emails/' . $emailView, $emailVars + ['name' => $user['name']]);
-            $subject = '[Joseph] ' . $message;
-            $sent = $this->mailer->send($user['email'], $user['name'], $subject, $html, $message);
+        $this->app->defer(function () use ($notificationId, $user, $emailView, $emailVars, $text, $locale) {
+            [$html, $subject] = I18n::with($locale, fn (): array => [
+                $this->view->partial('emails/' . $emailView, $emailVars + ['name' => $user['name']]),
+                t('emails.subject_prefix', ['subject' => $text]),
+            ]);
+            $sent = $this->mailer->send($user['email'], $user['name'], $subject, $html, $text);
             $this->db->update(
                 'notifications',
                 ['email_status' => $sent ? 'sent' : 'failed'],

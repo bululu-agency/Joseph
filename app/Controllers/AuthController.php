@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Joseph\Controllers;
 
+use Joseph\Core\I18n;
 use Joseph\Core\Response;
 use Joseph\Core\Session;
 use Joseph\Core\Validator;
@@ -27,7 +28,7 @@ final class AuthController extends Controller
 
         if ($v->fails()) {
             Session::set('_old', $this->request->all());
-            Session::flash('error', 'Please enter a valid email and password.');
+            Session::flash('error', t('auth.invalid_input'));
             return $this->redirectTo('/login');
         }
 
@@ -36,7 +37,7 @@ final class AuthController extends Controller
 
         if (!$this->app->auth->attempt($data['email'], $data['password'], $remember)) {
             Session::set('_old', ['email' => $data['email']]);
-            Session::flash('error', 'Those credentials do not match an active account, or you have tried too many times — wait 15 minutes.');
+            Session::flash('error', t('auth.bad_credentials'));
             return $this->redirectTo('/login');
         }
 
@@ -60,7 +61,7 @@ final class AuthController extends Controller
         $user = $this->app->db->fetchOne('SELECT * FROM ' . $this->app->db->table('users') . ' WHERE email = :e', ['e' => $email]);
 
         // Always show the same message, whether or not the email exists.
-        Session::flash('success', 'If that email exists, a reset link has been sent.');
+        Session::flash('success', t('auth.reset_sent'));
 
         if ($user !== null) {
             $token = bin2hex(random_bytes(32));
@@ -74,12 +75,17 @@ final class AuthController extends Controller
             $resetUrl = url('/reset-password/' . $token);
 
             if ($this->app->mailer->isConfigured()) {
-                $html = $this->app->view->partial('emails/password-reset', [
-                    'name' => $user['name'],
-                    'reset_url' => $resetUrl,
-                    'expires_minutes' => 60,
+                // The recipient's language, not the (anonymous) requester's.
+                [$html, $subject, $text] = I18n::with((string) ($user['locale'] ?? '') ?: I18n::DEFAULT, fn (): array => [
+                    $this->app->view->partial('emails/password-reset', [
+                        'name' => $user['name'],
+                        'reset_url' => $resetUrl,
+                        'expires_minutes' => 60,
+                    ]),
+                    t('emails.subject_prefix', ['subject' => t('emails.subject_password_reset')]),
+                    t('emails.password_reset_text', ['url' => $resetUrl]),
                 ]);
-                $this->app->mailer->send($user['email'], $user['name'], '[Joseph] Reset your password', $html, "Reset your password: {$resetUrl}");
+                $this->app->mailer->send($user['email'], $user['name'], $subject, $html, $text);
             } else {
                 // No SMTP configured yet — log it so the flow is testable.
                 $this->app->logger->info('Password reset link (SMTP not configured)', ['email' => $email, 'url' => $resetUrl]);
@@ -99,7 +105,7 @@ final class AuthController extends Controller
         );
 
         if ($row === null) {
-            Session::flash('error', 'That reset link is invalid or has expired.');
+            Session::flash('error', t('auth.reset_invalid'));
             return $this->redirectTo('/forgot-password');
         }
 
@@ -113,7 +119,7 @@ final class AuthController extends Controller
         $confirm = (string) $this->request->post('password_confirmation', '');
 
         if (mb_strlen($password) < 10 || $password !== $confirm) {
-            Session::flash('error', 'Passwords must match and be at least 10 characters.');
+            Session::flash('error', t('auth.password_mismatch'));
             return $this->redirectTo('/reset-password/' . $token);
         }
 
@@ -124,14 +130,14 @@ final class AuthController extends Controller
         );
 
         if ($row === null) {
-            Session::flash('error', 'That reset link is invalid or has expired.');
+            Session::flash('error', t('auth.reset_invalid'));
             return $this->redirectTo('/forgot-password');
         }
 
         $this->app->db->update('users', ['password_hash' => \Joseph\Auth\Auth::hash($password)], 'id = :id', ['id' => $row['user_id']]);
         $this->app->db->update('password_resets', ['used_at' => date('Y-m-d H:i:s')], 'id = :id', ['id' => $row['id']]);
 
-        Session::flash('success', 'Your password has been reset. You can now log in.');
+        Session::flash('success', t('auth.reset_done'));
         return $this->redirectTo('/login');
     }
 }

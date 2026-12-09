@@ -2,35 +2,53 @@
   import Icon from '../components/ui/Icon.svelte';
   import { buildUrl } from '../lib/url.js';
   import { money, shortDate } from '../lib/format.js';
+  import { t, formatDate } from '../lib/i18n.js';
 
   let { userName, summaries = [], openTasks = [] } = $props();
 
   const today = new Date();
-  const dateLabel = today.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  const dateLabel = formatDate(today, { weekday: 'long', month: 'long', day: 'numeric' });
   const firstName = (userName || '').split(' ')[0] || userName;
   const hour = today.getHours();
-  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const greeting = hour < 12 ? t('js.home.greeting_morning', { name: firstName }) : hour < 18 ? t('js.home.greeting_afternoon', { name: firstName }) : t('js.home.greeting_evening', { name: firstName });
+
+  // One random Joseph Pilates quote per visit, in the user's language.
+  const quotes = [
+    t('js.home.quote_1'), t('js.home.quote_2'), t('js.home.quote_3'), t('js.home.quote_4'), t('js.home.quote_5'),
+    t('js.home.quote_6'), t('js.home.quote_7'), t('js.home.quote_8'), t('js.home.quote_9'), t('js.home.quote_10'),
+  ];
+  const quote = quotes[Math.floor(Math.random() * quotes.length)];
 
   function priorityLabel(p) {
-    return p.charAt(0).toUpperCase() + p.slice(1);
+    switch (p) {
+      case 'low': return t('js.home.priority_low');
+      case 'normal': return t('js.home.priority_normal');
+      case 'high': return t('js.home.priority_high');
+      case 'urgent': return t('js.home.priority_urgent');
+      default: return p.charAt(0).toUpperCase() + p.slice(1);
+    }
   }
 </script>
 
 <main class="home">
   <header class="home__header">
-    <div>
+    <div class="home__intro">
       <p class="eyebrow">{dateLabel}</p>
-      <h1 class="home__title">{greeting}, {firstName}</h1>
+      <h1 class="home__title">{greeting}</h1>
+      <figure class="home__quote">
+        <blockquote>{quote}</blockquote>
+        <figcaption>— {t('js.home.quote_author')}</figcaption>
+      </figure>
     </div>
     <a href={buildUrl('/projects/create')} class="btn btn--primary">
-      <Icon name="plus" size={16} strokeWidth={2} /> New project
+      <Icon name="plus" size={16} strokeWidth={2} /> {t('js.projects.new')}
     </a>
   </header>
 
   <section aria-labelledby="h-projects" class="home__section">
     <div class="home__section-head">
-      <h2 id="h-projects">Your projects</h2>
-      <a href={buildUrl('/projects')}>View all</a>
+      <h2 id="h-projects">{t('js.home.your_projects')}</h2>
+      <a href={buildUrl('/projects')}>{t('js.home.view_all')}</a>
     </div>
     <div class="project-grid">
       {#each summaries as p (p.id)}
@@ -40,15 +58,15 @@
               <span class="tile" style="width:36px;height:36px;font-size:15px">{p.initial}</span>
               <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
                 <span style="font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{p.name}</span>
-                <span style="font-size:13px;color:var(--text-muted)">{p.type === 'crm' ? 'CRM pipeline' : 'Task board'}</span>
+                <span style="font-size:13px;color:var(--text-muted)">{p.type === 'crm' ? t('js.projects.type_crm') : t('js.projects.type_task')}</span>
               </div>
             </div>
             <span class="avatar avatar--md" title={p.ownerName}>{p.ownerInitials}</span>
           </div>
           <div class="project-card__stats">
             <div class="project-card__row">
-              <span style="color:var(--text-secondary)">{p.totalTasks} open {p.totalTasks === 1 ? 'task' : 'tasks'}</span>
-              <span style="font-family:var(--font-mono);color:var(--text-muted)">{p.donePercent}% done</span>
+              <span style="color:var(--text-secondary)">{t('js.home.open_tasks_count', { count: p.totalTasks })}</span>
+              <span style="font-family:var(--font-mono);color:var(--text-muted)">{t('js.home.done_percent', { percent: p.donePercent })}</span>
             </div>
             <div class="progress-track">
               <span class="progress-fill" style="width:{p.donePercent}%;background:{p.color}"></span>
@@ -64,8 +82,8 @@
       <a href={buildUrl('/projects/create')} class="project-card project-card--new lift">
         <span class="project-card__new-icon"><Icon name="plus" size={18} strokeWidth={1.8} /></span>
         <div style="display:flex;flex-direction:column;gap:2px">
-          <span style="font-weight:600;font-size:15px">New project</span>
-          <span style="font-size:13px;color:var(--text-muted)">A task board or a CRM pipeline</span>
+          <span style="font-weight:600;font-size:15px">{t('js.projects.new')}</span>
+          <span style="font-size:13px;color:var(--text-muted)">{t('js.home.new_project_hint')}</span>
         </div>
       </a>
     </div>
@@ -73,24 +91,24 @@
 
   <section aria-labelledby="h-tasks" class="home__section">
     <div class="home__section-head">
-      <h2 id="h-tasks">Open tasks</h2>
-      <span style="font-size:13px;color:var(--text-muted)">Across all projects</span>
+      <h2 id="h-tasks">{t('js.home.open_tasks')}</h2>
+      <span style="font-size:13px;color:var(--text-muted)">{t('js.home.across_projects')}</span>
     </div>
     {#if openTasks.length === 0}
-      <div class="empty-note">Nothing open right now. 🎉</div>
+      <div class="empty-note">{t('js.home.nothing_open')}</div>
     {:else}
       <div class="card-surface task-list">
-        {#each openTasks as t (t.id)}
-          <a href={buildUrl(`/projects/${t.projectId}?task=${t.id}`)} class="task-row">
-            <span class="task-row__dot" style="border-color:{t.projectColor}"></span>
-            <span class="task-row__title">{t.title}</span>
-            <span class="chip"><span class="chip-dot" style="background:{t.projectColor}"></span>{t.projectName}</span>
-            <span class="task-row__meta">{t.columnName}</span>
-            <span class="task-row__priority"><Icon name="flag" size={14} strokeWidth={1.8} />{priorityLabel(t.priority)}</span>
-            {#if t.assigneeName}
-              <span class="avatar avatar--sm" title={t.assigneeName}>{t.assigneeName.split(' ').map((w) => w[0]).join('').slice(0,2).toUpperCase()}</span>
+        {#each openTasks as task (task.id)}
+          <a href={buildUrl(`/projects/${task.projectId}?task=${task.id}`)} class="task-row">
+            <span class="task-row__dot" style="border-color:{task.projectColor}"></span>
+            <span class="task-row__title">{task.title}</span>
+            <span class="chip"><span class="chip-dot" style="background:{task.projectColor}"></span>{task.projectName}</span>
+            <span class="task-row__meta">{task.columnName}</span>
+            <span class="task-row__priority"><Icon name="flag" size={14} strokeWidth={1.8} />{priorityLabel(task.priority)}</span>
+            {#if task.assigneeName}
+              <span class="avatar avatar--sm" title={task.assigneeName}>{task.assigneeName.split(' ').map((w) => w[0]).join('').slice(0,2).toUpperCase()}</span>
             {:else}
-              <span class="avatar avatar--dashed avatar--sm" title="Unassigned"><Icon name="user-circle" size={12} strokeWidth={2} /></span>
+              <span class="avatar avatar--dashed avatar--sm" title={t('js.home.unassigned')}><Icon name="user-circle" size={12} strokeWidth={2} /></span>
             {/if}
           </a>
         {/each}
@@ -106,6 +124,10 @@
 
   .home__header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
   @media (max-width: 860px) { .home__header > a.btn { display: none; } }
+  .home__intro { display: flex; flex-direction: column; gap: 2px; max-width: 640px; }
+  .home__quote { margin: 12px 0 0; padding-left: 14px; border-left: 3px solid var(--brand); }
+  .home__quote blockquote { margin: 0; font-size: 14px; line-height: 1.5; font-style: italic; color: var(--text-secondary); }
+  .home__quote figcaption { margin-top: 4px; font-size: 12px; color: var(--text-muted); }
   .home__title { margin: 0; font-size: 28px; line-height: 1.15; font-weight: 600; letter-spacing: -0.03em; }
   @media (min-width: 861px) { .home__title { font-size: 34px; line-height: 1.1; } }
 

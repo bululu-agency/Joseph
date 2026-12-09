@@ -1,48 +1,51 @@
 <script>
   import Icon from '../components/ui/Icon.svelte';
   import { buildUrl } from '../lib/url.js';
+  import { t } from '../lib/i18n.js';
 
   let { action, csrf, old = {} } = $props();
 
   let name = $state(old.name ?? '');
-  let type = $state(old.type ?? 'kanban');
+  let type = $state(old.type ?? 'task');
   let description = $state(old.description ?? '');
   let color = $state(old.color ?? '#3B82F6');
   let currency = $state(old.currency ?? 'USD');
 
   const typeDefs = [
-    { id: 'kanban', label: 'Task board', icon: 'kanban', desc: 'Kanban columns for tracking work from To Do to Done.' },
-    { id: 'crm', label: 'CRM pipeline', icon: 'deal', desc: 'Deals moving through sales stages, with values.' },
+    { id: 'task', label: t('js.projects.type_task'), icon: 'kanban', desc: t('js.newproject.type_task_desc') },
+    { id: 'crm', label: t('js.projects.type_crm'), icon: 'deal', desc: t('js.newproject.type_crm_desc') },
   ];
 
   const swatches = [
-    ['#3B82F6', 'Blue'], ['#6366F1', 'Indigo'], ['#A855F7', 'Purple'], ['#EC4899', 'Pink'],
-    ['#EF4444', 'Red'], ['#F97316', 'Orange'], ['#EAB308', 'Yellow'], ['#22C55E', 'Green'],
-    ['#14B8A6', 'Teal'], ['#64748B', 'Slate'],
+    ['#3B82F6', t('js.newproject.color_blue')], ['#6366F1', t('js.newproject.color_indigo')], ['#A855F7', t('js.newproject.color_purple')], ['#EC4899', t('js.newproject.color_pink')],
+    ['#EF4444', t('js.newproject.color_red')], ['#F97316', t('js.newproject.color_orange')], ['#EAB308', t('js.newproject.color_yellow')], ['#22C55E', t('js.newproject.color_green')],
+    ['#14B8A6', t('js.newproject.color_teal')], ['#64748B', t('js.newproject.color_slate')],
   ];
 
   const isCrm = $derived(type === 'crm');
   const trimmed = $derived(name.trim());
-  const displayName = $derived(trimmed || 'Untitled project');
+  const displayName = $derived(trimmed || t('js.newproject.untitled'));
   const initial = $derived((trimmed[0] || 'U').toUpperCase());
-  const typeLabel = $derived(isCrm ? 'CRM pipeline' : 'Task board');
+  const typeLabel = $derived(isCrm ? t('js.projects.type_crm') : t('js.projects.type_task'));
   const hint = $derived(isCrm
-    ? 'Starts with four stages: Lead, Contacted, Proposal, Won. You can rename them later.'
-    : 'Starts with four columns: Backlog, To Do, In Progress, Done. You can rename them later.');
+    ? t('js.newproject.hint_crm')
+    : t('js.newproject.hint_task'));
   const previewCols = $derived(
-    (isCrm ? ['Lead', 'Contacted', 'Proposal', 'Won'] : ['Backlog', 'To Do', 'In Progress', 'Done'])
+    (isCrm
+      ? [t('js.newproject.stage_lead'), t('js.newproject.stage_contacted'), t('js.newproject.stage_proposal'), t('js.newproject.stage_won')]
+      : [t('js.newproject.col_backlog'), t('js.newproject.col_todo'), t('js.newproject.col_in_progress'), t('js.newproject.col_done')])
       .map((n, i) => ({ name: n, bar: i === 1 ? color : 'var(--border-subtle)' }))
   );
 </script>
 
 <main class="newproject">
   <header class="newproject__header">
-    <nav aria-label="Breadcrumb" class="breadcrumb">
-      <a href={buildUrl('/projects')}>Projects</a>
+    <nav aria-label={t('js.newproject.breadcrumb')} class="breadcrumb">
+      <a href={buildUrl('/projects')}>{t('js.projects.title')}</a>
       <Icon name="chevron-right" size={14} strokeWidth={1.8} />
-      <span aria-current="page" style="color:var(--text)">New project</span>
+      <span aria-current="page" style="color:var(--text)">{t('js.projects.new')}</span>
     </nav>
-    <h1 class="newproject__title">New project</h1>
+    <h1 class="newproject__title">{t('js.projects.new')}</h1>
   </header>
 
   <div class="newproject__layout">
@@ -53,19 +56,19 @@
 
       <div class="newproject__body">
         <div class="field">
-          <label for="p-name" class="field-label">Name</label>
-          <input id="p-name" name="name" type="text" placeholder="e.g. Website relaunch" bind:value={name} class="input" required />
+          <label for="p-name" class="field-label">{t('js.newproject.name')}</label>
+          <input id="p-name" name="name" type="text" placeholder={t('js.newproject.name_placeholder')} bind:value={name} class="input" required />
         </div>
 
         <fieldset class="fieldset">
-          <legend class="field-label">Type</legend>
+          <legend class="field-label">{t('js.newproject.type')}</legend>
           <div class="type-grid">
-            {#each typeDefs as t}
-              <button type="button" class="type-card" class:type-card--active={type === t.id} onclick={() => (type = t.id)} aria-pressed={type === t.id}>
-                <span class="type-card__icon"><Icon name={t.icon} size={20} strokeWidth={1.8} /></span>
+            {#each typeDefs as td}
+              <button type="button" class="type-card" class:type-card--active={type === td.id} onclick={() => (type = td.id)} aria-pressed={type === td.id}>
+                <span class="type-card__icon"><Icon name={td.icon} size={20} strokeWidth={1.8} /></span>
                 <span class="type-card__text">
-                  <span style="font-weight:600;font-size:15px">{t.label}</span>
-                  <span style="font-size:13px;line-height:1.45;color:var(--text-secondary)">{t.desc}</span>
+                  <span style="font-weight:600;font-size:15px">{td.label}</span>
+                  <span style="font-size:13px;line-height:1.45;color:var(--text-secondary)">{td.desc}</span>
                 </span>
                 <span class="type-card__radio"></span>
               </button>
@@ -75,14 +78,14 @@
 
         <div class="field">
           <div style="display:flex;justify-content:space-between;align-items:baseline">
-            <label for="p-desc" class="field-label">Description</label>
-            <span style="font-size:13px;color:var(--text-muted)">Optional</span>
+            <label for="p-desc" class="field-label">{t('js.newproject.description')}</label>
+            <span style="font-size:13px;color:var(--text-muted)">{t('js.newproject.optional')}</span>
           </div>
-          <textarea id="p-desc" name="description" rows="4" placeholder="What is this project for?" class="input" bind:value={description}></textarea>
+          <textarea id="p-desc" name="description" rows="4" placeholder={t('js.newproject.description_placeholder')} class="input" bind:value={description}></textarea>
         </div>
 
         <fieldset class="fieldset">
-          <legend class="field-label">Color</legend>
+          <legend class="field-label">{t('js.newproject.color')}</legend>
           <div class="swatch-row">
             {#each swatches as [hex, label]}
               <button type="button" aria-label={label} aria-pressed={hex === color} class="swatch" class:swatch--active={hex === color} style="background:{hex}" onclick={() => (color = hex)}></button>
@@ -93,29 +96,29 @@
 
         {#if isCrm}
           <div class="field">
-            <label for="p-cur" class="field-label">Currency</label>
+            <label for="p-cur" class="field-label">{t('js.newproject.currency')}</label>
             <div style="position:relative;max-width:280px">
               <select id="p-cur" name="currency" class="input" style="appearance:none;padding-right:40px" bind:value={currency}>
-                <option value="USD">USD — US Dollar</option>
-                <option value="EUR">EUR — Euro</option>
-                <option value="GBP">GBP — British Pound</option>
-                <option value="MXN">MXN — Mexican Peso</option>
+                <option value="USD">{t('js.newproject.currency_usd')}</option>
+                <option value="EUR">{t('js.newproject.currency_eur')}</option>
+                <option value="GBP">{t('js.newproject.currency_gbp')}</option>
+                <option value="MXN">{t('js.newproject.currency_mxn')}</option>
               </select>
               <Icon name="chevron-down" size={16} class="select-chevron" />
             </div>
-            <span style="font-size:13px;color:var(--text-muted)">Used for deal values in the pipeline.</span>
+            <span style="font-size:13px;color:var(--text-muted)">{t('js.newproject.currency_hint')}</span>
           </div>
         {/if}
       </div>
 
       <div class="newproject__footer">
-        <a href={buildUrl('/projects')} class="btn btn--ghost">Cancel</a>
-        <button type="submit" class="btn btn--primary">Create project</button>
+        <a href={buildUrl('/projects')} class="btn btn--ghost">{t('js.newproject.cancel')}</a>
+        <button type="submit" class="btn btn--primary">{t('js.newproject.create')}</button>
       </div>
     </form>
 
-    <aside aria-label="Preview" class="newproject__preview">
-      <p class="eyebrow">Preview</p>
+    <aside aria-label={t('js.newproject.preview')} class="newproject__preview">
+      <p class="eyebrow">{t('js.newproject.preview')}</p>
       <div class="card-surface preview-card">
         <div style="display:flex;align-items:center;gap:12px">
           <span class="tile" style="width:36px;height:36px;font-size:15px;background:{color};color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.25)">{initial}</span>
@@ -144,7 +147,7 @@
       <span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{displayName}</span>
       <span style="font-size:12px;color:var(--text-muted)">{typeLabel}</span>
     </span>
-    <button type="submit" form="newproject-form" class="btn btn--primary">Create</button>
+    <button type="submit" form="newproject-form" class="btn btn--primary">{t('js.newproject.create_short')}</button>
   </div>
 </main>
 

@@ -9,7 +9,14 @@ use Joseph\Mcp\Tools\AddComment;
 use Joseph\Mcp\Tools\AssignTask;
 use Joseph\Mcp\Tools\CreateColumn;
 use Joseph\Mcp\Tools\CreateContact;
+use Joseph\Mcp\Tools\CreateProject;
 use Joseph\Mcp\Tools\CreateTask;
+use Joseph\Mcp\Tools\DeleteColumn;
+use Joseph\Mcp\Tools\DeleteTask;
+use Joseph\Mcp\Tools\ListProperties;
+use Joseph\Mcp\Tools\SetTaskProperty;
+use Joseph\Mcp\Tools\UpdateColumn;
+use Joseph\Mcp\Tools\UpdateProject;
 use Joseph\Mcp\Tools\GetBoard;
 use Joseph\Mcp\Tools\GetPipelineMetrics;
 use Joseph\Mcp\Tools\GetTask;
@@ -54,6 +61,13 @@ final class ToolRegistry
             LogInteraction::class,
             ListInteractions::class,
             GetPipelineMetrics::class,
+            DeleteTask::class,
+            UpdateColumn::class,
+            DeleteColumn::class,
+            CreateProject::class,
+            UpdateProject::class,
+            ListProperties::class,
+            SetTaskProperty::class,
         ]);
     }
 

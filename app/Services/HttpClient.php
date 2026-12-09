@@ -10,6 +10,14 @@ namespace Joseph\Services;
  */
 final class HttpClient
 {
+    /** Admin opt-in: let webhooks reach private/loopback addresses (self-hosted receivers). */
+    private bool $allowPrivate = false;
+
+    public function setAllowPrivate(bool $allow): void
+    {
+        $this->allowPrivate = $allow;
+    }
+
     public function post(string $url, string $body, array $headers = [], int $timeoutSec = 5): array
     {
         if (!$this->isUrlSafe($url)) {
@@ -101,6 +109,9 @@ final class HttpClient
         }
 
         $host = $parts['host'];
+        if ($this->allowPrivate) {
+            return true;
+        }
         if (strtolower($host) === 'localhost') {
             return false;
         }

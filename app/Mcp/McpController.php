@@ -29,7 +29,7 @@ final class McpController extends Controller
             if (!(bool) $this->app->settings->get('mcp.enabled', false)) {
                 throw new HttpException(404, 'Not found');
             }
-            if (!$this->request->isSecure() && !(bool) \Joseph\Core\Config::get('app.debug', false)) {
+            if (!$this->request->isSecure() && !$this->request->isLoopbackHost() && !(bool) \Joseph\Core\Config::get('app.debug', false)) {
                 throw new HttpException(403, 'MCP requires HTTPS');
             }
 

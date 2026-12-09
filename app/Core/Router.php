@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Joseph\Core;
 
 use Joseph\App;
+use Joseph\Api\ApiGuard;
 use Joseph\Auth\Role;
 use Joseph\Core\HttpException;
 
@@ -82,8 +83,19 @@ final class Router
         $method = $request->method();
         $path = $request->path();
 
+        // Token API: /api/v1/<x> is served by the same JSON routes as the
+        // browser's /api/<x>, but authenticated by bearer token instead of
+        // session + CSRF. Routes opt out with ['api' => false].
+        $apiMode = $path === '/api/v1' || str_starts_with($path, '/api/v1/');
+        if ($apiMode) {
+            $path = '/api/' . ltrim(substr($path, 7), '/');
+        }
+
         $matchedPath = false;
         foreach ($this->routes as $route) {
+            if ($apiMode && (!str_starts_with($route['path'], '/api/') || ($route['opts']['api'] ?? true) === false)) {
+                continue;
+            }
             if (preg_match($route['regex'], $path, $m) !== 1) {
                 continue;
             }
@@ -93,7 +105,7 @@ final class Router
             }
 
             $params = array_filter($m, static fn ($k) => !is_int($k), ARRAY_FILTER_USE_KEY);
-            return $this->run($route, $params, $request, $app);
+            return $this->run($route, $params, $request, $app, $apiMode);
         }
 
         if ($matchedPath) {
@@ -103,12 +115,22 @@ final class Router
         return $this->error($request, $app, 404, 'Not found');
     }
 
-    private function run(array $route, array $params, Request $request, App $app): Response
+    private function run(array $route, array $params, Request $request, App $app, bool $apiMode = false): Response
     {
         $opts = $route['opts'];
         $auth = $app->auth;
 
         $isGuest = $opts['guest'] ?? false;
+
+        if ($apiMode && ($opts['api'] ?? null) !== 'self') {
+            try {
+                (new ApiGuard($app))->authenticate($request, $route, $params);
+            } catch (HttpException $e) {
+                $response = $this->error($request, $app, $e->status(), $e->getMessage(), $e->fields());
+                return $e->status() === 401 ? $response->withHeader('WWW-Authenticate', 'Bearer realm="Joseph API"') : $response;
+            }
+            $isGuest = true; // authenticated above; skip the session check below
+        }
 
         if (!$isGuest && !$auth->check()) {
             if ($request->wantsJson()) {
@@ -125,7 +147,7 @@ final class Router
             }
         }
 
-        $csrfExempt = ($opts['csrf'] ?? true) === false;
+        $csrfExempt = $apiMode || ($opts['csrf'] ?? true) === false;
         if (!$csrfExempt && in_array($request->method(), ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
             $token = $request->post('_token') ?? $request->header('X-CSRF-Token') ?? ($request->json()['_token'] ?? null);
             if (!Csrf::verify(is_string($token) ? $token : null)) {

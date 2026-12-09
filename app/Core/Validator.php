@@ -95,19 +95,42 @@ final class Validator
         return $ok;
     }
 
+    private function label(string $field): string
+    {
+        return match ($field) {
+            'name' => t('validation.field.name'),
+            'title' => t('validation.field.title'),
+            'description' => t('validation.field.description'),
+            'color' => t('validation.field.color'),
+            'currency' => t('validation.field.currency'),
+            'type' => t('validation.field.type'),
+            'role' => t('validation.field.role'),
+            'email' => t('validation.field.email'),
+            'password' => t('validation.field.password'),
+            'wip_limit' => t('validation.field.wip_limit'),
+            'wip_mode' => t('validation.field.wip_mode'),
+            'priority' => t('validation.field.priority'),
+            'due_date' => t('validation.field.due_date'),
+            'deal_value' => t('validation.field.deal_value'),
+            'probability' => t('validation.field.probability'),
+            'category' => t('validation.field.category'),
+            default => ucfirst(str_replace('_', ' ', $field)),
+        };
+    }
+
     private function message(string $field, string $rule, ?string $param): string
     {
-        $label = ucfirst(str_replace('_', ' ', $field));
+        $p = ['field' => $this->label($field)];
         return match ($rule) {
-            'required' => "{$label} is required.",
-            'email' => "{$label} must be a valid email address.",
-            'max' => "{$label} must be at most {$param} characters.",
-            'min' => "{$label} must be at least {$param}.",
-            'in' => "{$label} must be one of: {$param}.",
-            'hex_color' => "{$label} must be a hex color like #3B82F6.",
-            'date' => "{$label} must be a valid date.",
-            'int' => "{$label} must be a whole number.",
-            default => "{$label} is invalid.",
+            'required' => t('validation.required', $p),
+            'email' => t('validation.email', $p),
+            'max' => t('validation.max', $p + ['max' => $param]),
+            'min' => t('validation.min', $p + ['min' => $param]),
+            'in' => t('validation.in', $p + ['values' => $param]),
+            'hex_color' => t('validation.hex_color', $p),
+            'date' => t('validation.date', $p),
+            'int' => t('validation.int', $p),
+            default => t('validation.invalid', $p),
         };
     }
 }

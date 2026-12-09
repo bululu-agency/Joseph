@@ -1,5 +1,10 @@
-<?php $body = sprintf(
-    '<p>Hi %s,</p><p><strong>%s</strong> moved <strong>%s</strong> in %s from %s to %s.</p><p><a href="%s">Open the task</a></p>',
-    e($name), e($actor_name), e($task_title), e($project_name), e($from_column), e($to_column), e($task_url)
-); ?>
+<?php $body = '<p>' . e(t('emails.greeting', ['name' => $name])) . '</p>'
+    . '<p>' . t('emails.task_moved_body', [
+        'actor' => e($actor_name ?? t('notifications.someone')),
+        'task' => e($task_title),
+        'project' => e($project_name),
+        'from' => e($from_column),
+        'to' => e($to_column),
+    ]) . '</p>'
+    . '<p><a href="' . e($task_url) . '">' . e(t('emails.open_task')) . '</a></p>'; ?>
 <?= $view_renderer->partial('emails/layout', ['body' => $body]) ?>

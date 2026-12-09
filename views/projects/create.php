@@ -1,6 +1,6 @@
 <header class="mobile-header">
-    <a href="<?= e(url('/projects')) ?>" style="display:flex;align-items:center;height:44px;padding:0 12px;color:var(--text);text-decoration:none;font-weight:500">Cancel</a>
-    <h1 style="margin:0;text-align:center;font-size:17px;font-weight:600">New project</h1>
+    <a href="<?= e(url('/projects')) ?>" style="display:flex;align-items:center;height:44px;padding:0 12px;color:var(--text);text-decoration:none;font-weight:500"><?= e(t('common.cancel')) ?></a>
+    <h1 style="margin:0;text-align:center;font-size:17px;font-weight:600"><?= e(t('projects.new_title')) ?></h1>
     <span></span>
 </header>
 

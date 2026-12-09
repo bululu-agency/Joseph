@@ -23,7 +23,7 @@ final class CrmController extends Controller
 
         $name = trim((string) $this->request->input('name', ''));
         if ($name === '') {
-            return $this->jsonError('Contact name is required', 422);
+            return $this->jsonError(t('crm.contact_name_required'), 422);
         }
 
         $contact = $this->app->crm->createContact($projectId, $this->userId(), $this->request->all());

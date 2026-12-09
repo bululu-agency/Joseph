@@ -38,7 +38,8 @@ final class JsonRpc
 
     public static function result(mixed $id, array $result): array
     {
-        return ['jsonrpc' => '2.0', 'id' => $id, 'result' => $result];
+        // An empty result must serialise as {} (e.g. ping), never [].
+        return ['jsonrpc' => '2.0', 'id' => $id, 'result' => $result === [] ? new \stdClass() : $result];
     }
 
     public static function error(mixed $id, int $code, string $message): array

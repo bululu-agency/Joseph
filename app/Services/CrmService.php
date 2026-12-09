@@ -21,8 +21,8 @@ final class CrmService
         if ($query !== '') {
             return $this->db->fetchAll(
                 'SELECT * FROM ' . $this->db->table('crm_contacts')
-                . ' WHERE project_id = :pid AND (name LIKE :q OR company LIKE :q) ORDER BY name ASC LIMIT 20',
-                ['pid' => $projectId, 'q' => '%' . $query . '%']
+                . ' WHERE project_id = :pid AND (name LIKE :q_name OR company LIKE :q_company OR email LIKE :q_email) ORDER BY name ASC LIMIT 20',
+                ['pid' => $projectId, 'q_name' => '%' . $query . '%', 'q_company' => '%' . $query . '%', 'q_email' => '%' . $query . '%']
             );
         }
         return $this->db->fetchAll(
@@ -43,7 +43,9 @@ final class CrmService
             'created_by' => $userId,
             'created_at' => date('Y-m-d H:i:s'),
         ]);
-        return $this->db->fetchOne('SELECT * FROM ' . $this->db->table('crm_contacts') . ' WHERE id = :id', ['id' => $id]);
+        $contact = $this->db->fetchOne('SELECT * FROM ' . $this->db->table('crm_contacts') . ' WHERE id = :id', ['id' => $id]);
+        $this->events->emit('crm.contact_created', ['project' => ['id' => $projectId], 'data' => ['contact' => $contact]]);
+        return $contact;
     }
 
     public function logInteraction(int $taskId, int $userId, array $data): array
@@ -100,7 +102,7 @@ final class CrmService
         }
         $row = $this->db->fetchOne('SELECT * FROM ' . $this->db->table('crm_interactions') . ' WHERE id = :id', ['id' => $id]);
         if ($row === null) {
-            throw new HttpException(404, 'Interaction not found');
+            throw new HttpException(404, t('crm.interaction_not_found'));
         }
         return $row;
     }

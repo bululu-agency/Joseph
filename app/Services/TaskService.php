@@ -21,7 +21,7 @@ final class TaskService
     {
         $task = $this->db->fetchOne('SELECT * FROM ' . $this->db->table('tasks') . ' WHERE id = :id', ['id' => $id]);
         if ($task === null) {
-            throw new HttpException(404, 'Task not found');
+            throw new HttpException(404, t('tasks.not_found'));
         }
         return $task;
     }
@@ -30,6 +30,7 @@ final class TaskService
     {
         $columnId = (int) $data['column_id'];
         $at = $data['at'] ?? 'bottom';
+        $this->assertColumnInProject($this->columns->find($columnId), $projectId);
 
         $position = $at === 'top'
             ? (int) $this->db->fetchColumn('SELECT COALESCE(MIN(position), 1000) - 1000 FROM ' . $this->db->table('tasks') . ' WHERE column_id = :c', ['c' => $columnId])
@@ -62,6 +63,14 @@ final class TaskService
         $task = $this->find($id);
         $column = $this->columns->find($columnId);
 
+        $this->events->emit('task.created', [
+            'project' => ['id' => $task['project_id']],
+            'actor' => $this->actorInfo($creatorId),
+            'source' => $source,
+            'task' => $task,
+            'column' => $column,
+        ]);
+
         if (!empty($task['assignee_id'])) {
             $this->emitAssigned($task, $column, $creatorId, null);
         }
@@ -72,6 +81,9 @@ final class TaskService
     public function update(int $taskId, int $actorId, array $data, string $source = 'web'): array
     {
         $before = $this->find($taskId);
+        if (isset($data['column_id']) && (int) $data['column_id'] !== (int) $before['column_id']) {
+            $this->assertColumnInProject($this->columns->find((int) $data['column_id']), (int) $before['project_id']);
+        }
         $allowed = array_intersect_key($data, array_flip([
             'title', 'description', 'assignee_id', 'priority', 'due_date', 'column_id',
             'crm_contact_id', 'deal_value', 'opportunity_cost', 'probability', 'expected_close',
@@ -95,6 +107,13 @@ final class TaskService
         }
         if ($changes !== []) {
             $this->logActivity($taskId, $actorId, 'updated', ['changes' => $changes], $source);
+            $this->events->emit('task.updated', [
+                'project' => ['id' => $after['project_id']],
+                'actor' => $this->actorInfo($actorId),
+                'source' => $source,
+                'task' => $after,
+                'changes' => $changes,
+            ]);
         }
 
         $assigneeChanged = array_key_exists('assignee_id', $allowed) && (string) ($before['assignee_id'] ?? '') !== (string) ($allowed['assignee_id'] ?? '');
@@ -128,6 +147,7 @@ final class TaskService
             $isColumnChange = $fromColumnId !== $toColumnId;
 
             $toColumn = $this->columns->find($toColumnId);
+            $this->assertColumnInProject($toColumn, (int) $task['project_id']);
             $fromColumn = $isColumnChange ? $this->columns->find($fromColumnId) : $toColumn;
 
             if ($isColumnChange && $toColumn['wip_limit'] !== null && $toColumn['wip_mode'] === 'hard') {
@@ -136,11 +156,10 @@ final class TaskService
                     ['c' => $toColumnId]
                 );
                 if ($count >= (int) $toColumn['wip_limit']) {
-                    throw new HttpException(422, sprintf(
-                        "Column '%s' has reached its WIP limit (%d)",
-                        $toColumn['name'],
-                        $toColumn['wip_limit']
-                    ));
+                    throw new HttpException(422, t('tasks.wip_reached', [
+                        'column' => $toColumn['name'],
+                        'limit' => (int) $toColumn['wip_limit'],
+                    ]));
                 }
             }
 
@@ -353,6 +372,15 @@ final class TaskService
         $where = ['1=1'];
         $params = [];
 
+        // Callers pass the projects the current user (and API token) may see.
+        // An empty list means "nothing", never "everything".
+        if (array_key_exists('project_ids', $filters)) {
+            $ids = array_values(array_map('intval', (array) $filters['project_ids']));
+            if ($ids === []) {
+                return [];
+            }
+            $where[] = 't.project_id IN (' . implode(',', $ids) . ')';
+        }
         if (!empty($filters['project_id'])) {
             $where[] = 't.project_id = :project_id';
             $params['project_id'] = $filters['project_id'];
@@ -370,8 +398,11 @@ final class TaskService
             $params['priority'] = $filters['priority'];
         }
         if (!empty($filters['query'])) {
-            $where[] = '(t.title LIKE :q OR t.description LIKE :q)';
-            $params['q'] = '%' . $filters['query'] . '%';
+            // Distinct placeholders: native prepared statements reject a reused name.
+            $where[] = '(t.title LIKE :q_title OR t.description LIKE :q_desc)';
+            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], (string) $filters['query']) . '%';
+            $params['q_title'] = $like;
+            $params['q_desc'] = $like;
         }
         if (!empty($filters['due_before'])) {
             $where[] = 't.due_date <= :due_before';
@@ -388,6 +419,13 @@ final class TaskService
             . ' ORDER BY t.due_date IS NULL, t.due_date ASC, t.position ASC LIMIT ' . $limit,
             $params
         );
+    }
+
+    private function assertColumnInProject(array $column, int $projectId): void
+    {
+        if ((int) $column['project_id'] !== $projectId) {
+            throw new HttpException(422, t('tasks.column_other_project'));
+        }
     }
 
     private function syncLabels(int $taskId, array $labelIds): void

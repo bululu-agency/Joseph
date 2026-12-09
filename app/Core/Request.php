@@ -136,6 +136,13 @@ final class Request
         return ($this->server['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
     }
 
+    /** True for http://localhost, 127.0.0.1 and [::1] — dev setups that cannot have TLS. */
+    public function isLoopbackHost(): bool
+    {
+        $host = strtolower((string) preg_replace('/:\d+$/', '', (string) ($this->server['HTTP_HOST'] ?? '')));
+        return in_array($host, ['localhost', '127.0.0.1', '[::1]'], true);
+    }
+
     public function bearerToken(): ?string
     {
         $auth = $this->header('Authorization');

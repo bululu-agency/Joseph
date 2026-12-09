@@ -41,11 +41,11 @@ final class WebhookDispatcher
             if (!$this->matchesEvent($webhook, $event)) {
                 continue;
             }
-            if (!$this->matchesFilters($webhook, $payload)) {
+            if (!$this->matchesFilters($webhook, $event, $payload)) {
                 continue;
             }
 
-            $body = json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            $body = json_encode(['event' => $event, 'timestamp' => date('c')] + $payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
             $id = $this->db->insert('webhook_deliveries', [
                 'webhook_id' => $webhook['id'],
                 'event' => $event,
@@ -149,17 +149,25 @@ final class WebhookDispatcher
         return in_array('*', $events, true) || in_array($event, $events, true);
     }
 
-    private function matchesFilters(array $webhook, array $payload): bool
+    private function matchesFilters(array $webhook, string $event, array $payload): bool
     {
         if (empty($webhook['filters'])) {
             return true;
         }
         $filters = json_decode((string) $webhook['filters'], true) ?: [];
 
-        if (isset($filters['from_column_id']) && (int) ($payload['data']['from_column']['id'] ?? -1) !== (int) $filters['from_column_id']) {
+        // Column-transition filters only make sense for moves; they must
+        // not silence unrelated events on the same webhook.
+        if ($event !== 'task.moved') {
+            return true;
+        }
+
+        $from = (int) ($payload['from_column']['id'] ?? -1);
+        $to = (int) ($payload['to_column']['id'] ?? -1);
+        if (isset($filters['from_column_id']) && $from !== (int) $filters['from_column_id']) {
             return false;
         }
-        if (isset($filters['to_column_id']) && (int) ($payload['data']['to_column']['id'] ?? -1) !== (int) $filters['to_column_id']) {
+        if (isset($filters['to_column_id']) && $to !== (int) $filters['to_column_id']) {
             return false;
         }
 
