@@ -22,6 +22,8 @@ final class Housekeeping
         }
         $this->settings->set('agent.housekeeping_at', time());
 
+        $this->db->delete('agent_usage', 'usage_date < :d', ['d' => date('Y-m-d', time() - 400 * 86400)]);
+
         $days = (int) $this->settings->get('agent.retention_days', 180);
         if ($days > 0) {
             $this->db->delete(

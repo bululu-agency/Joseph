@@ -108,6 +108,49 @@ in the browser. Admins can see per-user, per-tool usage and a full
 request log under **Settings → Agents**, and the card activity tab marks
 agent-made changes with a 🤖 badge.
 
+## AI assistant
+
+Joseph includes an optional chat assistant that can work inside a
+project (task boards and CRM) on a user's behalf: create and update
+tasks, contacts and deals, move cards, log interactions. It runs as the
+signed-in user, so it can only do what that person is allowed to do, and
+its changes are marked as made by the assistant in the activity log.
+
+**Set it up (admin)**
+
+1. Go to **Settings → AI assistant**, open **Connections** and add a
+   provider: Anthropic, OpenRouter, or any OpenAI-compatible server
+   (Ollama, LM Studio, vLLM). API keys are encrypted in the database and
+   never sent to the browser. Use **Test** to verify it.
+2. On **General**, choose the connection and model, set the reasoning
+   effort, approvals (ask before destructive actions by default) and
+   optional token limits, then turn on **Enable the AI assistant**.
+3. Optional: add **Skills** (extra instructions, optionally with HTTP
+   tools) and **MCP servers** (external tools over HTTP; stdio servers
+   are not supported on shared hosting).
+4. Projects can override the model, effort, approvals, instructions and
+   limits from **Project → AI assistant**.
+
+**Keep it running without an open browser**
+
+Requests are stored in the database and survive closing the tab. Where
+the host allows it they finish right after the response is sent;
+otherwise add a cron job (**Settings → AI assistant → Health** shows
+the exact line):
+
+```
+* * * * * php /path/to/joseph/cli/agent-worker.php --max-seconds=50
+```
+
+Hosts that only offer URL cron can call `/agent/cron?key=...` instead.
+A work in progress that is interrupted is never repeated blindly, so
+records are not duplicated.
+
+**For users**: the sparkle button at the bottom-left of a project opens
+the chat (a bottom sheet on phones). You can switch tabs or close the
+page; allow browser notifications to be told when it finishes. Limit
+messages are shown in the chat with when they reset.
+
 ## Webhooks
 
 Admins and project owners can configure outgoing webhooks (**Settings →

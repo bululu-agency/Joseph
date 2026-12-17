@@ -90,6 +90,14 @@ final class SessionService
             throw new HttpException(429, 'Too many assistant requests in progress');
         }
 
+        $recent = (int) $this->db->fetchColumn(
+            'SELECT COUNT(*) FROM ' . $this->db->table('agent_runs') . ' WHERE user_id = :u AND created_at >= :since',
+            ['u' => $userId, 'since' => date('Y-m-d H:i:s', time() - 60)]
+        );
+        if ($recent >= 10) {
+            throw new HttpException(429, 'You are sending messages too quickly');
+        }
+
         $msg = $this->messages->append((int) $session['id'], null, 'user', [['type' => 'text', 'text' => $text]]);
         if (($session['title'] ?? null) === null) {
             $this->db->update('agent_sessions', ['title' => mb_substr($text, 0, 60)], 'id = :id', ['id' => $session['id']]);
