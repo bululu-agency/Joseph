@@ -25,5 +25,6 @@ return [
     'events.deal_won' => 'A deal moved to a Won stage',
     'events.deal_lost' => 'A deal moved to a Lost stage',
     'events.crm_contact_created' => 'A CRM contact was created',
+    'events.crm_contact_updated' => 'A CRM contact was updated',
     'events.crm_interaction_logged' => 'A call, email or meeting was logged',
 ];

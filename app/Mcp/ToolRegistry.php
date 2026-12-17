@@ -18,6 +18,9 @@ use Joseph\Mcp\Tools\SetTaskProperty;
 use Joseph\Mcp\Tools\UpdateColumn;
 use Joseph\Mcp\Tools\UpdateProject;
 use Joseph\Mcp\Tools\GetBoard;
+use Joseph\Mcp\Tools\GetContact;
+use Joseph\Mcp\Tools\UpdateContact;
+use Joseph\Mcp\Tools\UpdateInteraction;
 use Joseph\Mcp\Tools\GetPipelineMetrics;
 use Joseph\Mcp\Tools\GetTask;
 use Joseph\Mcp\Tools\ListColumns;
@@ -68,6 +71,9 @@ final class ToolRegistry
             UpdateProject::class,
             ListProperties::class,
             SetTaskProperty::class,
+            GetContact::class,
+            UpdateContact::class,
+            UpdateInteraction::class,
         ]);
     }
 

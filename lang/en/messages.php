@@ -57,6 +57,7 @@ return [
     // CRM
     'crm.contact_name_required' => 'Contact name is required',
     'crm.interaction_not_found' => 'Interaction not found',
+    'crm.contact_not_found' => 'Contact not found',
 
     // Projects
     'projects.updated' => 'Project updated.',

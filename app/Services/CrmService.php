@@ -48,6 +48,33 @@ final class CrmService
         return $contact;
     }
 
+    public function findContact(int $id): ?array
+    {
+        return $this->db->fetchOne('SELECT * FROM ' . $this->db->table('crm_contacts') . ' WHERE id = :id', ['id' => $id]);
+    }
+
+    public function updateContact(int $id, array $data): array
+    {
+        $contact = $this->findContact($id);
+        if ($contact === null) {
+            throw new HttpException(404, t('crm.contact_not_found'));
+        }
+        $allowed = array_intersect_key($data, array_flip(['name', 'company', 'email', 'phone', 'notes']));
+        if (isset($allowed['name']) && trim((string) $allowed['name']) === '') {
+            throw new HttpException(422, t('crm.contact_name_required'));
+        }
+        if ($allowed !== []) {
+            $allowed['updated_at'] = date('Y-m-d H:i:s');
+            $this->db->update('crm_contacts', $allowed, 'id = :id', ['id' => $id]);
+        }
+        $updated = $this->findContact($id);
+        $this->events->emit('crm.contact_updated', [
+            'project' => ['id' => (int) $contact['project_id']],
+            'data' => ['contact' => $updated, 'previous' => $contact],
+        ]);
+        return $updated;
+    }
+
     public function logInteraction(int $taskId, int $userId, array $data, string $source = 'web', ?int $agentRunId = null): array
     {
         $id = $this->db->insert('crm_interactions', [

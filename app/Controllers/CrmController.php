@@ -31,6 +31,16 @@ final class CrmController extends Controller
         return $this->json(['contact' => $contact]);
     }
 
+    public function updateContact(array $params): Response
+    {
+        $contact = $this->app->crm->findContact((int) $params['id']);
+        if ($contact === null) {
+            throw new HttpException(404, t('crm.contact_not_found'));
+        }
+        $this->app->gate->authorize($this->app->gate->canEditProject((int) $contact['project_id']));
+        return $this->json(['contact' => $this->app->crm->updateContact((int) $contact['id'], $this->request->all())]);
+    }
+
     public function interactions(array $params): Response
     {
         $taskId = (int) $params['id'];

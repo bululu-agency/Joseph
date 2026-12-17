@@ -52,6 +52,7 @@ return [
 
     'crm.contact_name_required' => 'O nome do contato é obrigatório',
     'crm.interaction_not_found' => 'Interação não encontrada',
+    'crm.contact_not_found' => 'Contato não encontrado',
 
     'projects.updated' => 'Projeto atualizado.',
     'projects.deleted' => 'Projeto excluído.',

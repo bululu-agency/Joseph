@@ -110,6 +110,7 @@ $router->patch('/api/tasks/{id}/properties/{propertyId}', [PropertyController::c
 
 $router->get('/api/projects/{id}/contacts', [CrmController::class, 'contacts'], ['scope' => 'crm']);
 $router->post('/api/projects/{id}/contacts', [CrmController::class, 'storeContact'], ['scope' => 'crm']);
+$router->patch('/api/contacts/{id}', [CrmController::class, 'updateContact'], ['scope' => 'crm']);
 $router->get('/api/tasks/{id}/interactions', [CrmController::class, 'interactions'], ['scope' => 'crm']);
 $router->post('/api/tasks/{id}/interactions', [CrmController::class, 'storeInteraction'], ['scope' => 'crm']);
 $router->patch('/api/interactions/{id}', [CrmController::class, 'updateInteraction'], ['scope' => 'crm']);

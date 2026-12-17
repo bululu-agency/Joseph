@@ -92,6 +92,7 @@ final class ApiGuard
                 'SELECT p.project_id FROM ' . $db->table('property_options') . ' o JOIN ' . $db->table('properties') . ' p ON p.id = o.property_id WHERE o.id = :id',
                 $id
             ) : null,
+            'contacts' => $id !== null ? $this->scalar('SELECT project_id FROM ' . $db->table('crm_contacts') . ' WHERE id = :id', $id) : null,
             'interactions' => $id !== null ? $this->scalar(
                 'SELECT t.project_id FROM ' . $db->table('crm_interactions') . ' i JOIN ' . $db->table('tasks') . ' t ON t.id = i.task_id WHERE i.id = :id',
                 $id
