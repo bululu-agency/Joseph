@@ -8,6 +8,10 @@ use Joseph\Agent\Config\AgentConfigRepository;
 use Joseph\Agent\Config\AgentConfigResolver;
 use Joseph\Agent\Config\ConnectionRepository;
 use Joseph\Agent\Llm\ProviderFactory;
+use Joseph\Agent\Mcp\McpServerRepository;
+use Joseph\Agent\Mcp\McpToolProvider;
+use Joseph\Agent\Skills\SkillRepository;
+use Joseph\Agent\Skills\SkillService;
 use Joseph\Agent\Runtime\AgentLoop;
 use Joseph\Agent\Runtime\AgentPump;
 use Joseph\Agent\Runtime\AgentWorker;
@@ -76,9 +80,30 @@ final class AgentServices
         return $this->once('sessions', fn () => new SessionService($this->app->db, $this->app->settings, $this->resolver(), $this->runs(), $this->messages()));
     }
 
+    public function skillRepository(): SkillRepository
+    {
+        return $this->once('skillRepo', fn () => new SkillRepository($this->app->db, $this->app->crypto()));
+    }
+
+    public function skills(): SkillService
+    {
+        return $this->once('skills', fn () => new SkillService($this->skillRepository(), $this->app->http));
+    }
+
+    public function mcpServers(): McpServerRepository
+    {
+        return $this->once('mcpServers', fn () => new McpServerRepository($this->app->db, $this->app->crypto(), $this->app->http, $this->app->settings));
+    }
+
     public function catalog(): ToolCatalog
     {
-        return $this->once('catalog', fn () => new ToolCatalog($this->app));
+        return $this->once('catalog', function () {
+            $catalog = new ToolCatalog($this->app);
+            $catalog->addProvider(fn (AgentContext $ctx) => $this->skills()->toolsFor($ctx));
+            $mcp = new McpToolProvider($this->mcpServers(), $this->app->logger);
+            $catalog->addProvider(fn (AgentContext $ctx) => $mcp->toolsFor($ctx));
+            return $catalog;
+        });
     }
 
     public function notifier(): RunNotifier
@@ -88,7 +113,16 @@ final class AgentServices
 
     public function loop(): AgentLoop
     {
-        return $this->once('loop', fn () => new AgentLoop(
+        return $this->once('loop', function () {
+            $loop = $this->buildLoop();
+            $loop->setSkillsBlockProvider(fn (AgentContext $ctx) => $this->skills()->promptBlock((int) $ctx->project['id']));
+            return $loop;
+        });
+    }
+
+    private function buildLoop(): AgentLoop
+    {
+        return new AgentLoop(
             $this->app,
             $this->runs(),
             $this->messages(),
@@ -101,7 +135,7 @@ final class AgentServices
             new PromptBuilder($this->app),
             new ContextWindow(),
             $this->notifier()
-        ));
+        );
     }
 
     public function worker(): AgentWorker
