@@ -10,6 +10,7 @@ declare(strict_types=1);
  */
 
 use Joseph\Auth\Role;
+use Joseph\Controllers\AgentAdminController;
 use Joseph\Controllers\AgentController;
 use Joseph\Controllers\AgentCronController;
 use Joseph\Controllers\AuthController;
@@ -50,6 +51,30 @@ $router->get('/api/agent/sessions/{id}/events', [AgentController::class, 'events
 $router->post('/api/agent/runs/{id}/cancel', [AgentController::class, 'cancel'], ['api' => false]);
 $router->post('/api/agent/runs/{id}/retry', [AgentController::class, 'retry'], ['api' => false]);
 $router->post('/api/agent/tool-calls/{id}/decision', [AgentController::class, 'decision'], ['api' => false]);
+
+$adminAgent = ['role' => Role::ADMIN, 'api' => false];
+$router->get('/admin/settings/agent', [AgentAdminController::class, 'page'], $adminAgent);
+$router->get('/api/admin/agent/bootstrap', [AgentAdminController::class, 'bootstrap'], $adminAgent);
+$router->patch('/api/admin/agent/settings', [AgentAdminController::class, 'saveSettings'], $adminAgent);
+$router->post('/api/admin/agent/cron-key', [AgentAdminController::class, 'regenerateCronKey'], $adminAgent);
+$router->post('/api/admin/agent/connections', [AgentAdminController::class, 'saveConnection'], $adminAgent);
+$router->patch('/api/admin/agent/connections/{id}', [AgentAdminController::class, 'saveConnection'], $adminAgent);
+$router->delete('/api/admin/agent/connections/{id}', [AgentAdminController::class, 'deleteConnection'], $adminAgent);
+$router->post('/api/admin/agent/connections/{id}/test', [AgentAdminController::class, 'testConnection'], $adminAgent);
+$router->get('/api/admin/agent/connections/{id}/models', [AgentAdminController::class, 'connectionModels'], $adminAgent);
+$router->post('/api/admin/agent/skills', [AgentAdminController::class, 'saveSkill'], $adminAgent);
+$router->patch('/api/admin/agent/skills/{id}', [AgentAdminController::class, 'saveSkill'], $adminAgent);
+$router->delete('/api/admin/agent/skills/{id}', [AgentAdminController::class, 'deleteSkill'], $adminAgent);
+$router->post('/api/admin/agent/mcp-servers', [AgentAdminController::class, 'saveMcpServer'], $adminAgent);
+$router->patch('/api/admin/agent/mcp-servers/{id}', [AgentAdminController::class, 'saveMcpServer'], $adminAgent);
+$router->delete('/api/admin/agent/mcp-servers/{id}', [AgentAdminController::class, 'deleteMcpServer'], $adminAgent);
+$router->post('/api/admin/agent/mcp-servers/{id}/refresh', [AgentAdminController::class, 'refreshMcpServer'], $adminAgent);
+$router->get('/api/admin/agent/usage', [AgentAdminController::class, 'usage'], $adminAgent);
+$router->get('/api/admin/agent/health', [AgentAdminController::class, 'health'], $adminAgent);
+$router->get('/projects/{id}/agent', [AgentAdminController::class, 'projectPage']);
+$router->get('/api/projects/{id}/agent-config', [AgentAdminController::class, 'projectConfig'], ['api' => false]);
+$router->patch('/api/projects/{id}/agent-config', [AgentAdminController::class, 'saveProjectConfig'], ['api' => false]);
+$router->delete('/api/projects/{id}/agent-config', [AgentAdminController::class, 'resetProjectConfig'], ['api' => false]);
 
 $router->get('/agent/cron', [AgentCronController::class, 'run'], ['guest' => true, 'csrf' => false, 'api' => false]);
 
