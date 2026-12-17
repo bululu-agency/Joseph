@@ -116,7 +116,13 @@ final class ToolRegistry
         }
     }
 
-    private function find(string $name): ?Tool
+    /** @return Tool[] */
+    public function allTools(): array
+    {
+        return $this->tools;
+    }
+
+    public function find(string $name): ?Tool
     {
         foreach ($this->tools as $tool) {
             if ($tool->name() === $name) {
@@ -128,11 +134,79 @@ final class ToolRegistry
 
     private function validate(Tool $tool, array $args): void
     {
+        $errors = $this->validateArgs($tool, $args);
+        if ($errors !== []) {
+            throw new JsonRpcException(JsonRpc::INVALID_PARAMS, implode('; ', $errors));
+        }
+    }
+
+    /** @return string[] human-readable problems; empty when valid */
+    public function validateArgs(Tool $tool, array $args): array
+    {
         $schema = $tool->inputSchema();
+        $props = $schema['properties'] ?? [];
+        $errors = [];
+
         foreach ($schema['required'] ?? [] as $field) {
             if (!array_key_exists($field, $args)) {
-                throw new JsonRpcException(JsonRpc::INVALID_PARAMS, "Missing required argument: {$field}");
+                $errors[] = "Missing required argument: {$field}";
             }
         }
+
+        foreach ($args as $key => $value) {
+            if (!isset($props[$key])) {
+                if (($schema['additionalProperties'] ?? true) === false) {
+                    $errors[] = "Unknown argument: {$key}";
+                }
+                continue;
+            }
+            $def = $props[$key];
+            if ($value === null && !$this->allowsType($def, 'null')) {
+                if (in_array($key, $schema['required'] ?? [], true)) {
+                    $errors[] = "{$key} must not be null";
+                }
+                continue;
+            }
+            $typeError = $this->checkType($key, $value, $def);
+            if ($typeError !== null) {
+                $errors[] = $typeError;
+                continue;
+            }
+            if (isset($def['enum']) && !in_array($value, $def['enum'], true)) {
+                $errors[] = "{$key} must be one of: " . implode(', ', array_map('strval', $def['enum']));
+            }
+        }
+
+        return $errors;
+    }
+
+    private function allowsType(array $def, string $type): bool
+    {
+        return in_array($type, (array) ($def['type'] ?? []), true);
+    }
+
+    private function checkType(string $key, mixed $value, array $def): ?string
+    {
+        $types = (array) ($def['type'] ?? []);
+        if ($types === []) {
+            return null;
+        }
+        foreach ($types as $type) {
+            $ok = match ($type) {
+                'integer' => is_int($value),
+                'number' => is_int($value) || is_float($value),
+                'string' => is_string($value),
+                'boolean' => is_bool($value),
+                'array' => is_array($value) && array_is_list($value),
+                'object' => is_array($value),
+                'null' => $value === null,
+                default => true,
+            };
+            if ($ok) {
+                return null;
+            }
+        }
+        $article = in_array($types[0], ['integer', 'array', 'object'], true) ? 'an' : 'a';
+        return "{$key} must be " . (count($types) > 1 ? 'one of ' : $article . ' ') . implode('/', $types);
     }
 }
