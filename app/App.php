@@ -120,6 +120,13 @@ final class App
         $this->deferredJobs[] = $job;
     }
 
+    private ?\Joseph\Core\Crypto $crypto = null;
+
+    public function crypto(): \Joseph\Core\Crypto
+    {
+        return $this->crypto ??= new \Joseph\Core\Crypto((string) Config::get('app.key', ''));
+    }
+
     public function canFinishRequest(): bool
     {
         return function_exists('fastcgi_finish_request') || function_exists('litespeed_finish_request');
