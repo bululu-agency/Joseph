@@ -21,6 +21,10 @@ final class ErrorClassifier
         $type = (string) ($err['type'] ?? '');
         $code = (string) ($err['code'] ?? '');
         $detail = $message !== '' ? $message : (string) ($resp['error'] ?? mb_substr($body, 0, 300));
+        $raw = $err['metadata']['raw'] ?? null;
+        if ($raw !== null && $raw !== '') {
+            $detail .= ' — ' . mb_substr(is_string($raw) ? $raw : (string) json_encode($raw), 0, 400);
+        }
         $retryAfter = self::retryAfter($resp['headers'] ?? []);
 
         if ($status === null || $status === 0) {

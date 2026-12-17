@@ -284,7 +284,7 @@
 
 <style>
   .bubble {
-    position: fixed; z-index: 40; left: calc(var(--sidebar-width, 248px) + 16px); bottom: 20px; width: 56px; height: 56px; border-radius: 50%;
+    position: fixed; z-index: 40; right: 20px; bottom: 20px; width: 56px; height: 56px; border-radius: 50%;
     border: 0; background: var(--accent); color: var(--text-on-accent); cursor: pointer;
     display: grid; place-items: center; box-shadow: var(--shadow-md), 0 0 0 1px rgba(0, 0, 0, .04);
   }
@@ -296,7 +296,7 @@
   }
   .dot { position: absolute; top: 4px; right: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--danger); border: 2px solid var(--surface); }
   .dock {
-    position: fixed; z-index: 41; left: calc(var(--sidebar-width, 248px) + 16px); bottom: 88px; width: min(420px, calc(100vw - var(--sidebar-width, 248px) - 32px));
+    position: fixed; z-index: 41; right: 20px; bottom: 88px; width: min(420px, calc(100vw - 40px));
     height: min(640px, calc(100vh - 120px)); border: 1px solid var(--border); border-radius: var(--radius-2xl);
     background: var(--surface); box-shadow: var(--shadow-panel); overflow: hidden;
   }
@@ -305,7 +305,7 @@
   @keyframes spin { to { transform: rotate(360deg); } }
 
   @media (max-width: 860px) {
-    .bubble { left: 14px; bottom: calc(76px + env(safe-area-inset-bottom)); }
+    .bubble { right: 14px; bottom: calc(76px + env(safe-area-inset-bottom)); }
     .bubble--hidden { display: none; }
     .dock {
       left: 0; right: 0; width: auto; z-index: 42; border-radius: 16px 16px 0 0; border-width: 1px 0 0;

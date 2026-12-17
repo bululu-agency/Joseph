@@ -147,7 +147,7 @@ class OpenAiCompatibleProvider implements LlmProvider
         return $out;
     }
 
-    private function send(string $method, string $path, ?string $body, ?int $timeout = null): array
+    protected function send(string $method, string $path, ?string $body, ?int $timeout = null): array
     {
         $headers = ['content-type' => 'application/json'];
         $key = (string) ($this->conn['api_key'] ?? '');

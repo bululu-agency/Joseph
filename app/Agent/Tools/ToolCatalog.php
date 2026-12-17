@@ -63,12 +63,26 @@ final class ToolCatalog
     {
         $out = [];
         foreach ($this->tools as $tool) {
-            $schema = $tool->inputSchema();
+            $schema = self::normalizeSchema($tool->inputSchema());
             if (($schema['properties'] ?? []) === []) {
                 $schema['properties'] = new \stdClass();
             }
             $out[] = ['name' => $tool->name(), 'description' => $tool->description(), 'input_schema' => $schema];
         }
         return $out;
+    }
+
+    /** An empty PHP array encodes as `[]`, which is not a valid sub-schema: "any value" must be `{}`. */
+    private static function normalizeSchema(array $schema): array
+    {
+        foreach (['properties', '$defs'] as $key) {
+            foreach ($schema[$key] ?? [] as $name => $sub) {
+                $schema[$key][$name] = is_array($sub) ? ($sub === [] ? new \stdClass() : self::normalizeSchema($sub)) : $sub;
+            }
+        }
+        if (isset($schema['items']) && is_array($schema['items'])) {
+            $schema['items'] = $schema['items'] === [] ? new \stdClass() : self::normalizeSchema($schema['items']);
+        }
+        return $schema;
     }
 }
