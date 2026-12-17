@@ -120,6 +120,11 @@ final class App
         $this->deferredJobs[] = $job;
     }
 
+    public function canFinishRequest(): bool
+    {
+        return function_exists('fastcgi_finish_request') || function_exists('litespeed_finish_request');
+    }
+
     public function run(): void
     {
         $request = Request::fromGlobals();
@@ -142,10 +147,15 @@ final class App
             return;
         }
 
+        ignore_user_abort(true);
+        Session::release();
+
         if (function_exists('fastcgi_finish_request')) {
             fastcgi_finish_request();
+        } elseif (function_exists('litespeed_finish_request')) {
+            litespeed_finish_request();
         } else {
-            if (ob_get_level() > 0) {
+            while (ob_get_level() > 0) {
                 ob_end_flush();
             }
             flush();
