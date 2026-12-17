@@ -29,6 +29,8 @@ services:
       - db
     networks:
       - joseph
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   db:
     image: mysql:8.0
@@ -91,6 +93,25 @@ services:
     networks:
       - joseph
     profiles: ["dev"]
+
+  # Background agent worker: `docker compose --profile agent up -d worker`.
+  # Reaches Ollama/LM Studio on the host via host.docker.internal.
+  worker:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    working_dir: /var/www/html
+    command: php cli/agent-worker.php --loop --max-seconds=55
+    restart: unless-stopped
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      - db
+    networks:
+      - joseph
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    profiles: ["agent"]
 
 networks:
   joseph:
