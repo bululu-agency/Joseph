@@ -94,6 +94,16 @@ final class CrmService
         );
     }
 
+    public function interactionProjectId(int $id): ?int
+    {
+        $pid = $this->db->fetchColumn(
+            'SELECT t.project_id FROM ' . $this->db->table('crm_interactions') . ' i '
+            . 'JOIN ' . $this->db->table('tasks') . ' t ON t.id = i.task_id WHERE i.id = :id',
+            ['id' => $id]
+        );
+        return $pid === false || $pid === null ? null : (int) $pid;
+    }
+
     public function updateInteraction(int $id, array $data): array
     {
         $allowed = array_intersect_key($data, array_flip(['type', 'subject', 'body', 'outcome', 'duration_min', 'occurred_at', 'next_action', 'next_action_at']));
