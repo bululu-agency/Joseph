@@ -30,6 +30,27 @@
   const initialTask = params.get('task');
   if (initialTask) openTaskId = Number(initialTask);
 
+  // The AI assistant dispatches this after it changes data; reload without losing UI state.
+  $effect(() => {
+    let timer;
+    const onChanged = (e) => {
+      if (e.detail?.projectId !== projectId) return;
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        try {
+          board = await api.get(`/api/projects/${projectId}/board`);
+        } catch {
+          // keep the current board; the next change event retries
+        }
+      }, 500);
+    };
+    window.addEventListener('joseph:board-changed', onChanged);
+    return () => {
+      window.removeEventListener('joseph:board-changed', onChanged);
+      clearTimeout(timer);
+    };
+  });
+
   const isCrm = $derived(board.project.type === 'crm');
   const canEdit = $derived(board.permissions.edit ?? false);
   const canManage = $derived(board.permissions.manage ?? false);
