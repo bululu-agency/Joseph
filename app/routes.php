@@ -10,6 +10,7 @@ declare(strict_types=1);
  */
 
 use Joseph\Auth\Role;
+use Joseph\Controllers\AgentCronController;
 use Joseph\Controllers\AuthController;
 use Joseph\Controllers\BoardController;
 use Joseph\Controllers\ColumnController;
@@ -39,6 +40,8 @@ $router->group(['guest' => true], function ($r) {
     $r->get('/reset-password/{token}', [AuthController::class, 'showReset']);
     $r->post('/reset-password', [AuthController::class, 'reset']);
 });
+
+$router->get('/agent/cron', [AgentCronController::class, 'run'], ['guest' => true, 'csrf' => false, 'api' => false]);
 
 $router->post('/logout', [AuthController::class, 'logout']);
 

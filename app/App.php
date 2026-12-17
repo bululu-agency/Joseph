@@ -78,7 +78,11 @@ final class App
         $this->logger = new Logger($this->storageDir . '/logs');
         $this->registerErrorHandlers();
 
-        Session::start((array) Config::get('session', []));
+        if (PHP_SAPI === 'cli') {
+            $_SESSION = [];
+        } else {
+            Session::start((array) Config::get('session', []));
+        }
 
         $this->db = new Database((array) Config::get('db', []));
         $this->auth = new Auth($this->db);
@@ -118,6 +122,13 @@ final class App
     public function defer(callable $job): void
     {
         $this->deferredJobs[] = $job;
+    }
+
+    private ?\Joseph\Agent\AgentServices $agent = null;
+
+    public function agent(): \Joseph\Agent\AgentServices
+    {
+        return $this->agent ??= new \Joseph\Agent\AgentServices($this);
     }
 
     private ?\Joseph\Core\Crypto $crypto = null;
