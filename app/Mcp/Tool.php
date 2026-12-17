@@ -38,6 +38,30 @@ abstract class Tool
         ];
     }
 
+    public function mutates(): bool
+    {
+        if ($this->requiredScope() === 'read') {
+            return false;
+        }
+        return preg_match('/^(list|get|search)_/', $this->name()) !== 1;
+    }
+
+    public function destructive(): bool
+    {
+        return (bool) ($this->annotations()['destructiveHint'] ?? false);
+    }
+
+    public function agentEnabled(): bool
+    {
+        return true;
+    }
+
+    /** @return string[] project types (task|crm) the tool applies to */
+    public function projectTypes(): array
+    {
+        return $this->requiredScope() === 'crm' ? ['crm'] : ['task', 'crm'];
+    }
+
     /**
      * @return array{text: string, data?: array}
      */

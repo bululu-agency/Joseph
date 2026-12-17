@@ -48,7 +48,34 @@ final class CrmService
         return $contact;
     }
 
-    public function logInteraction(int $taskId, int $userId, array $data): array
+    public function findContact(int $id): ?array
+    {
+        return $this->db->fetchOne('SELECT * FROM ' . $this->db->table('crm_contacts') . ' WHERE id = :id', ['id' => $id]);
+    }
+
+    public function updateContact(int $id, array $data): array
+    {
+        $contact = $this->findContact($id);
+        if ($contact === null) {
+            throw new HttpException(404, t('crm.contact_not_found'));
+        }
+        $allowed = array_intersect_key($data, array_flip(['name', 'company', 'email', 'phone', 'notes']));
+        if (isset($allowed['name']) && trim((string) $allowed['name']) === '') {
+            throw new HttpException(422, t('crm.contact_name_required'));
+        }
+        if ($allowed !== []) {
+            $allowed['updated_at'] = date('Y-m-d H:i:s');
+            $this->db->update('crm_contacts', $allowed, 'id = :id', ['id' => $id]);
+        }
+        $updated = $this->findContact($id);
+        $this->events->emit('crm.contact_updated', [
+            'project' => ['id' => (int) $contact['project_id']],
+            'data' => ['contact' => $updated, 'previous' => $contact],
+        ]);
+        return $updated;
+    }
+
+    public function logInteraction(int $taskId, int $userId, array $data, string $source = 'web', ?int $agentRunId = null): array
     {
         $id = $this->db->insert('crm_interactions', [
             'task_id' => $taskId,
@@ -72,7 +99,8 @@ final class CrmService
             'actor_id' => $userId,
             'type' => 'interaction',
             'payload' => json_encode(['interaction_id' => $id, 'type' => $interaction['type']]),
-            'source' => 'web',
+            'source' => $source,
+            'agent_run_id' => $agentRunId,
             'created_at' => date('Y-m-d H:i:s'),
         ]);
 
@@ -92,6 +120,16 @@ final class CrmService
             . 'WHERE i.task_id = :tid ORDER BY i.occurred_at DESC',
             ['tid' => $taskId]
         );
+    }
+
+    public function interactionProjectId(int $id): ?int
+    {
+        $pid = $this->db->fetchColumn(
+            'SELECT t.project_id FROM ' . $this->db->table('crm_interactions') . ' i '
+            . 'JOIN ' . $this->db->table('tasks') . ' t ON t.id = i.task_id WHERE i.id = :id',
+            ['id' => $id]
+        );
+        return $pid === false || $pid === null ? null : (int) $pid;
     }
 
     public function updateInteraction(int $id, array $data): array

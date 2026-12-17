@@ -7,6 +7,6 @@
 # only in CI.
 FROM php:8.1-cli
 
-RUN docker-php-ext-install pdo_mysql opcache
+RUN docker-php-ext-install pdo_mysql opcache pcntl
 
 WORKDIR /var/www/html

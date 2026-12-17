@@ -50,7 +50,7 @@ final class CreateTask extends Tool
         $data = $args;
         $data['column_id'] = $columnId;
 
-        $task = $this->app->tasks->create($projectId, (int) $ctx->user['id'], $data, 'mcp');
+        $task = $this->app->tasks->create($projectId, (int) $ctx->user['id'], $data, $ctx->source, $ctx->agentRunId);
         return $this->textResult(sprintf('Created task #%d: "%s".', $task['id'], $task['title']), ['task' => $task]);
     }
 }

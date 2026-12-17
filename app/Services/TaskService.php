@@ -26,7 +26,7 @@ final class TaskService
         return $task;
     }
 
-    public function create(int $projectId, int $creatorId, array $data, string $source = 'web'): array
+    public function create(int $projectId, int $creatorId, array $data, string $source = 'web', ?int $agentRunId = null): array
     {
         $columnId = (int) $data['column_id'];
         $at = $data['at'] ?? 'bottom';
@@ -58,7 +58,7 @@ final class TaskService
             $this->syncLabels($id, $data['label_ids']);
         }
 
-        $this->logActivity($id, $creatorId, 'created', [], $source);
+        $this->logActivity($id, $creatorId, 'created', [], $source, $agentRunId);
 
         $task = $this->find($id);
         $column = $this->columns->find($columnId);
@@ -78,7 +78,7 @@ final class TaskService
         return $task;
     }
 
-    public function update(int $taskId, int $actorId, array $data, string $source = 'web'): array
+    public function update(int $taskId, int $actorId, array $data, string $source = 'web', ?int $agentRunId = null): array
     {
         $before = $this->find($taskId);
         if (isset($data['column_id']) && (int) $data['column_id'] !== (int) $before['column_id']) {
@@ -106,7 +106,7 @@ final class TaskService
             }
         }
         if ($changes !== []) {
-            $this->logActivity($taskId, $actorId, 'updated', ['changes' => $changes], $source);
+            $this->logActivity($taskId, $actorId, 'updated', ['changes' => $changes], $source, $agentRunId);
             $this->events->emit('task.updated', [
                 'project' => ['id' => $after['project_id']],
                 'actor' => $this->actorInfo($actorId),
@@ -139,9 +139,9 @@ final class TaskService
      * Drag-and-drop move, including "drag up/down within the same column"
      * which is how task priority is changed. See blueprint §9.3.
      */
-    public function move(int $taskId, int $actorId, int $toColumnId, ?int $beforeTaskId, ?int $afterTaskId, string $source = 'web'): array
+    public function move(int $taskId, int $actorId, int $toColumnId, ?int $beforeTaskId, ?int $afterTaskId, string $source = 'web', ?int $agentRunId = null): array
     {
-        return $this->db->transaction(function () use ($taskId, $actorId, $toColumnId, $beforeTaskId, $afterTaskId, $source) {
+        return $this->db->transaction(function () use ($taskId, $actorId, $toColumnId, $beforeTaskId, $afterTaskId, $source, $agentRunId) {
             $task = $this->find($taskId);
             $fromColumnId = (int) $task['column_id'];
             $isColumnChange = $fromColumnId !== $toColumnId;
@@ -188,7 +188,7 @@ final class TaskService
                 $this->logActivity($taskId, $actorId, 'moved', [
                     'from_column_id' => $fromColumnId,
                     'to_column_id' => $toColumnId,
-                ], $source);
+                ], $source, $agentRunId);
 
                 $actor = $this->actorInfo($actorId);
                 $this->events->emit('task.moved', [
@@ -226,7 +226,7 @@ final class TaskService
                     $this->events->emit('deal.lost', ['project' => ['id' => $task['project_id']], 'data' => ['task' => $task]]);
                 }
             } else {
-                $this->logActivity($taskId, $actorId, 'reordered', ['position' => $newPosition], $source);
+                $this->logActivity($taskId, $actorId, 'reordered', ['position' => $newPosition], $source, $agentRunId);
             }
 
             $fromCount = (int) $this->db->fetchColumn('SELECT COUNT(*) FROM ' . $this->db->table('tasks') . ' WHERE column_id = :c', ['c' => $fromColumnId]);
@@ -289,7 +289,7 @@ final class TaskService
         }
     }
 
-    public function addComment(int $taskId, int $userId, string $body, string $source = 'web'): array
+    public function addComment(int $taskId, int $userId, string $body, string $source = 'web', ?int $agentRunId = null): array
     {
         $id = $this->db->insert('comments', [
             'task_id' => $taskId,
@@ -299,7 +299,7 @@ final class TaskService
         ]);
         $comment = $this->db->fetchOne('SELECT * FROM ' . $this->db->table('comments') . ' WHERE id = :id', ['id' => $id]);
 
-        $this->logActivity($taskId, $userId, 'commented', ['comment_id' => $id], $source);
+        $this->logActivity($taskId, $userId, 'commented', ['comment_id' => $id], $source, $agentRunId);
 
         $task = $this->find($taskId);
         $actor = $this->actorInfo($userId);
@@ -436,7 +436,7 @@ final class TaskService
         }
     }
 
-    private function logActivity(int $taskId, int $actorId, string $type, array $payload, string $source): void
+    private function logActivity(int $taskId, int $actorId, string $type, array $payload, string $source, ?int $agentRunId = null): void
     {
         $this->db->insert('task_activity', [
             'task_id' => $taskId,
@@ -444,6 +444,7 @@ final class TaskService
             'type' => $type,
             'payload' => $payload !== [] ? json_encode($payload) : null,
             'source' => $source,
+            'agent_run_id' => $agentRunId,
             'created_at' => date('Y-m-d H:i:s'),
         ]);
     }

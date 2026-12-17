@@ -55,6 +55,7 @@ final class EventCatalog
                 'deal.won' => t('events.deal_won'),
                 'deal.lost' => t('events.deal_lost'),
                 'crm.contact_created' => t('events.crm_contact_created'),
+                'crm.contact_updated' => t('events.crm_contact_updated'),
                 'crm.interaction_logged' => t('events.crm_interaction_logged'),
             ];
         }

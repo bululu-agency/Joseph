@@ -31,6 +31,16 @@ abstract class Controller
             $data['sidebarProjects'] ??= $this->app->projects->listForUser($data['auth']);
             $data['unreadCount'] ??= $this->app->notifications->unreadCount((int) $data['auth']['id']);
             $data['activeNav'] ??= 'home';
+
+            if (!empty($data['activeProjectId']) && (bool) $this->app->settings->get('agent.enabled', false)) {
+                $data['agentProjectId'] = (int) $data['activeProjectId'];
+                foreach ($data['sidebarProjects'] as $sp) {
+                    if ((int) $sp['id'] === $data['agentProjectId']) {
+                        $data['agentProject'] = ['name' => $sp['name'], 'type' => $sp['type']];
+                        break;
+                    }
+                }
+            }
         }
 
         $html = $this->app->view->render($view, $data, $layout);

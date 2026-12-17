@@ -25,5 +25,6 @@ return [
     'events.deal_won' => 'Um negócio passou para uma etapa Ganho',
     'events.deal_lost' => 'Um negócio passou para uma etapa Perdido',
     'events.crm_contact_created' => 'Um contato do CRM foi criado',
+    'events.crm_contact_updated' => 'Um contato do CRM foi atualizado',
     'events.crm_interaction_logged' => 'Uma ligação, e-mail ou reunião foi registrado(a)',
 ];

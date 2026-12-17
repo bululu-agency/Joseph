@@ -40,5 +40,8 @@
             'unreadCount' => $unreadCount ?? 0,
         ]) ?>
     </div>
+    <?php if (!empty($agentProjectId)): ?>
+        <?= $view_renderer->partial('partials/agent-widget', ['agentProjectId' => $agentProjectId, 'agentProject' => $agentProject ?? []]) ?>
+    <?php endif; ?>
 </body>
 </html>

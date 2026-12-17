@@ -47,7 +47,7 @@ final class McpController extends Controller
             $ctx = $auth->resolve($this->request);
 
             $limiter = new RateLimiter($this->app->storageDir . '/cache');
-            $wait = $limiter->hit($ctx->tokenId, (int) $this->app->settings->get('mcp.rate_limit_per_minute', 120));
+            $wait = $limiter->hit((int) $ctx->tokenId, (int) $this->app->settings->get('mcp.rate_limit_per_minute', 120));
             if ($wait !== null) {
                 return Response::json(['jsonrpc' => '2.0', 'id' => null, 'error' => ['code' => -32000, 'message' => 'Rate limit exceeded']], 429)
                     ->withHeader('Retry-After', (string) $wait);

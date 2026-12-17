@@ -78,7 +78,11 @@ final class App
         $this->logger = new Logger($this->storageDir . '/logs');
         $this->registerErrorHandlers();
 
-        Session::start((array) Config::get('session', []));
+        if (PHP_SAPI === 'cli') {
+            $_SESSION = [];
+        } else {
+            Session::start((array) Config::get('session', []));
+        }
 
         $this->db = new Database((array) Config::get('db', []));
         $this->auth = new Auth($this->db);
@@ -120,6 +124,25 @@ final class App
         $this->deferredJobs[] = $job;
     }
 
+    private ?\Joseph\Agent\AgentServices $agent = null;
+
+    public function agent(): \Joseph\Agent\AgentServices
+    {
+        return $this->agent ??= new \Joseph\Agent\AgentServices($this);
+    }
+
+    private ?\Joseph\Core\Crypto $crypto = null;
+
+    public function crypto(): \Joseph\Core\Crypto
+    {
+        return $this->crypto ??= new \Joseph\Core\Crypto((string) Config::get('app.key', ''));
+    }
+
+    public function canFinishRequest(): bool
+    {
+        return function_exists('fastcgi_finish_request') || function_exists('litespeed_finish_request');
+    }
+
     public function run(): void
     {
         $request = Request::fromGlobals();
@@ -142,10 +165,15 @@ final class App
             return;
         }
 
+        ignore_user_abort(true);
+        Session::release();
+
         if (function_exists('fastcgi_finish_request')) {
             fastcgi_finish_request();
+        } elseif (function_exists('litespeed_finish_request')) {
+            litespeed_finish_request();
         } else {
-            if (ob_get_level() > 0) {
+            while (ob_get_level() > 0) {
                 ob_end_flush();
             }
             flush();

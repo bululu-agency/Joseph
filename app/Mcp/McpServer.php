@@ -43,7 +43,9 @@ final class McpServer
         $clientInfo = $params['clientInfo'] ?? [];
         $ctx->clientInfo = trim(($clientInfo['name'] ?? 'unknown') . '/' . ($clientInfo['version'] ?? '0'));
 
-        $this->app->db->update('mcp_tokens', ['last_client' => $ctx->clientInfo], 'id = :id', ['id' => $ctx->tokenId]);
+        if ($ctx->tokenId !== null) {
+            $this->app->db->update('mcp_tokens', ['last_client' => $ctx->clientInfo], 'id = :id', ['id' => $ctx->tokenId]);
+        }
 
         return [
             'protocolVersion' => '2025-06-18',

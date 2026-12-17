@@ -29,7 +29,7 @@ final class AssignTask extends Tool
         $task = $this->app->tasks->find($taskId);
         $this->requireProjectAccess($ctx, (int) $task['project_id'], write: true);
 
-        $updated = $this->app->tasks->update($taskId, (int) $ctx->user['id'], ['assignee_id' => $args['assignee_id']], 'mcp');
+        $updated = $this->app->tasks->update($taskId, (int) $ctx->user['id'], ['assignee_id' => $args['assignee_id']], $ctx->source, $ctx->agentRunId);
         return $this->textResult(
             $args['assignee_id'] !== null ? sprintf('Assigned task #%d.', $taskId) : sprintf('Unassigned task #%d.', $taskId),
             ['task' => $updated]

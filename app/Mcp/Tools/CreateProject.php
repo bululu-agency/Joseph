@@ -13,6 +13,8 @@ final class CreateProject extends Tool
     public function description(): string { return 'Create a Kanban task board (type "task") or a CRM sales pipeline (type "crm") with its default columns. Not available to tokens restricted to specific projects.'; }
     public function requiredScope(): string { return 'write'; }
 
+    public function agentEnabled(): bool { return false; }
+
     public function inputSchema(): array
     {
         return [

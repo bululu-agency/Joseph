@@ -39,7 +39,7 @@ final class LogInteraction extends Tool
         $task = $this->app->tasks->find($taskId);
         $this->requireProjectAccess($ctx, (int) $task['project_id'], write: true);
 
-        $interaction = $this->app->crm->logInteraction($taskId, (int) $ctx->user['id'], $args);
+        $interaction = $this->app->crm->logInteraction($taskId, (int) $ctx->user['id'], $args, $ctx->source, $ctx->agentRunId);
         return $this->textResult(sprintf('Logged a %s on task #%d.', $interaction['type'], $taskId), ['interaction' => $interaction]);
     }
 }

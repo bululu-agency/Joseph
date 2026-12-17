@@ -12,6 +12,8 @@ final class ListProjects extends Tool
     public function name(): string { return 'list_projects'; }
     public function description(): string { return 'List projects (Kanban boards or CRM pipelines) the current user can see.'; }
 
+    public function agentEnabled(): bool { return false; }
+
     public function inputSchema(): array
     {
         return [
