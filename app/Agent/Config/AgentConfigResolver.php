@@ -56,6 +56,24 @@ final class AgentConfigResolver
         ];
     }
 
+    /** @return array{enabled:bool,reason:?string} */
+    public function availability(int $projectId): array
+    {
+        $global = $this->configs->get(null);
+        if (!(bool) $this->settings->get('agent.enabled', false) || !(bool) ($global['is_enabled'] ?? false)) {
+            return ['enabled' => false, 'reason' => 'disabled_global'];
+        }
+        $project = $this->configs->get($projectId);
+        if ($project !== null && $project['is_enabled'] !== null && (int) $project['is_enabled'] === 0) {
+            return ['enabled' => false, 'reason' => 'disabled_project'];
+        }
+        $config = $this->resolve($projectId);
+        if ($config['connection_id'] === null || $config['model'] === '') {
+            return ['enabled' => false, 'reason' => 'not_configured'];
+        }
+        return ['enabled' => true, 'reason' => null];
+    }
+
     /** Why the agent isn't usable for this project, or null when it is. */
     public function unavailableReason(array $config): ?string
     {

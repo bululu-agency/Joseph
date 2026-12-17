@@ -16,6 +16,7 @@ use Joseph\Agent\Runtime\AgentLoop;
 use Joseph\Agent\Runtime\AgentPump;
 use Joseph\Agent\Runtime\AgentWorker;
 use Joseph\Agent\Runtime\ContextWindow;
+use Joseph\Agent\Runtime\EventsBuilder;
 use Joseph\Agent\Runtime\Housekeeping;
 use Joseph\Agent\Runtime\MessageRepository;
 use Joseph\Agent\Runtime\PromptBuilder;
@@ -146,6 +147,11 @@ final class AgentServices
     public function pump(): AgentPump
     {
         return $this->once('pump', fn () => new AgentPump($this->app, $this->worker(), $this->runs()));
+    }
+
+    public function events(): EventsBuilder
+    {
+        return $this->once('events', fn () => new EventsBuilder($this->app->db, $this->messages(), $this->runs()));
     }
 
     public function housekeeping(): Housekeeping

@@ -10,6 +10,7 @@ declare(strict_types=1);
  */
 
 use Joseph\Auth\Role;
+use Joseph\Controllers\AgentController;
 use Joseph\Controllers\AgentCronController;
 use Joseph\Controllers\AuthController;
 use Joseph\Controllers\BoardController;
@@ -40,6 +41,15 @@ $router->group(['guest' => true], function ($r) {
     $r->get('/reset-password/{token}', [AuthController::class, 'showReset']);
     $r->post('/reset-password', [AuthController::class, 'reset']);
 });
+
+$router->get('/api/agent/projects/{id}/state', [AgentController::class, 'state'], ['api' => false]);
+$router->post('/api/agent/projects/{id}/sessions', [AgentController::class, 'createSession'], ['api' => false]);
+$router->post('/api/agent/sessions/{id}/archive', [AgentController::class, 'archive'], ['api' => false]);
+$router->post('/api/agent/sessions/{id}/messages', [AgentController::class, 'postMessage'], ['api' => false]);
+$router->get('/api/agent/sessions/{id}/events', [AgentController::class, 'events'], ['api' => false]);
+$router->post('/api/agent/runs/{id}/cancel', [AgentController::class, 'cancel'], ['api' => false]);
+$router->post('/api/agent/runs/{id}/retry', [AgentController::class, 'retry'], ['api' => false]);
+$router->post('/api/agent/tool-calls/{id}/decision', [AgentController::class, 'decision'], ['api' => false]);
 
 $router->get('/agent/cron', [AgentCronController::class, 'run'], ['guest' => true, 'csrf' => false, 'api' => false]);
 
