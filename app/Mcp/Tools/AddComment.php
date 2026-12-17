@@ -29,7 +29,7 @@ final class AddComment extends Tool
         $task = $this->app->tasks->find($taskId);
         $this->requireProjectAccess($ctx, (int) $task['project_id'], write: true);
 
-        $comment = $this->app->tasks->addComment($taskId, (int) $ctx->user['id'], (string) $args['body'], 'mcp');
+        $comment = $this->app->tasks->addComment($taskId, (int) $ctx->user['id'], (string) $args['body'], $ctx->source, $ctx->agentRunId);
         return $this->textResult(sprintf('Commented on task #%d.', $taskId), ['comment' => $comment]);
     }
 }

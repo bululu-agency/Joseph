@@ -44,7 +44,7 @@ final class UpdateTask extends Tool
         $fields = $args;
         unset($fields['task_id']);
 
-        $updated = $this->app->tasks->update($taskId, (int) $ctx->user['id'], $fields, 'mcp');
+        $updated = $this->app->tasks->update($taskId, (int) $ctx->user['id'], $fields, $ctx->source, $ctx->agentRunId);
         return $this->textResult(sprintf('Updated task #%d.', $taskId), ['task' => $updated]);
     }
 }

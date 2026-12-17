@@ -48,7 +48,7 @@ final class CrmService
         return $contact;
     }
 
-    public function logInteraction(int $taskId, int $userId, array $data): array
+    public function logInteraction(int $taskId, int $userId, array $data, string $source = 'web', ?int $agentRunId = null): array
     {
         $id = $this->db->insert('crm_interactions', [
             'task_id' => $taskId,
@@ -72,7 +72,8 @@ final class CrmService
             'actor_id' => $userId,
             'type' => 'interaction',
             'payload' => json_encode(['interaction_id' => $id, 'type' => $interaction['type']]),
-            'source' => 'web',
+            'source' => $source,
+            'agent_run_id' => $agentRunId,
             'created_at' => date('Y-m-d H:i:s'),
         ]);
 

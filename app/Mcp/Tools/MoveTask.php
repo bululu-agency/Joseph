@@ -42,7 +42,7 @@ final class MoveTask extends Tool
             $afterId = (int) substr((string) $position, 6);
         }
 
-        $result = $this->app->tasks->move($taskId, (int) $ctx->user['id'], (int) $args['column_id'], $beforeId, $afterId, 'mcp');
+        $result = $this->app->tasks->move($taskId, (int) $ctx->user['id'], (int) $args['column_id'], $beforeId, $afterId, $ctx->source, $ctx->agentRunId);
         return $this->textResult(sprintf('Moved task #%d.', $taskId), $result);
     }
 

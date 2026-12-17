@@ -46,7 +46,7 @@ final class ApiGuard
         $ctx = (new McpAuth($this->app->db))->resolve($request);
 
         $limiter = new RateLimiter($this->app->storageDir . '/cache');
-        $wait = $limiter->hit($ctx->tokenId, (int) $this->app->settings->get('mcp.rate_limit_per_minute', 120));
+        $wait = $limiter->hit((int) $ctx->tokenId, (int) $this->app->settings->get('mcp.rate_limit_per_minute', 120));
         if ($wait !== null) {
             throw new HttpException(429, "Rate limit exceeded. Retry in {$wait}s.");
         }
