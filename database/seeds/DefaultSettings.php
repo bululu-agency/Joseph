@@ -38,12 +38,24 @@ return static function (Database $db, array $appInfo): void {
         'mcp.log_retention_days' => '90',
         'mcp.log_bodies' => '0',
         'mcp.daily_digest' => '0',
+        'agent.enabled' => '0',
+        'agent.inline_worker' => 'auto',
+        'agent.tick_budget_sec' => '25',
+        'agent.sse_enabled' => '0',
+        'agent.cron_key' => bin2hex(random_bytes(32)),
+        'agent.max_retries' => '3',
+        'agent.max_active_runs_per_user' => '3',
+        'agent.global_monthly_token_limit' => '0',
+        'agent.context_token_limit' => '120000',
+        'agent.tool_result_max_chars' => '20000',
+        'agent.mcp_cache_ttl' => '86400',
+        'agent.retention_days' => '180',
     ];
 
     foreach ($defaults as $key => $value) {
         $exists = $db->fetchColumn('SELECT COUNT(*) FROM ' . $db->table('settings') . ' WHERE `key` = :k', ['k' => $key]);
         if ((int) $exists === 0) {
-            $isSecret = $key === 'smtp.password';
+            $isSecret = in_array($key, ['smtp.password', 'agent.cron_key'], true);
             $db->insert('settings', [
                 'key' => $key,
                 'value' => $value,
